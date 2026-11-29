@@ -3,7 +3,7 @@ import PackageDescription
 
 let package = Package(
   name: "NestedKit",
-  platforms: [.iOS(.v26), .watchOS(.v26), .macOS(.v26)],
+  platforms: [.iOS(.v26), .watchOS(.v26), .macOS(.v26), .tvOS(.v26)],
   products: [
     .library(name: "NestedCore", targets: ["NestedCore"]),
     .library(name: "NestedData", targets: ["NestedData"]),
