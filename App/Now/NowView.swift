@@ -10,6 +10,10 @@ struct NowView: View {
   private var snapshot: NestedSnapshot { SideEffects.shared.snapshot }
   @State private var showingDevelopment = false
   @State private var showingPlan = false
+  @State private var showingWeaning = false
+  #if DEBUG
+    @State private var debugWeaning: DebugWeaningScreen?
+  #endif
   @State private var dismissedMissing = MissingDismissals.load()
 
   var body: some View {
@@ -20,6 +24,7 @@ struct NowView: View {
             flagsCard(now: context.date)
             timersSection(now: context.date)
             planCard(now: context.date)
+            weaningCard(now: context.date)
             missingCard(now: context.date)
             statusTiles(now: context.date)
             predictions(now: context.date)
@@ -41,6 +46,21 @@ struct NowView: View {
           PlanDaySheet(name: snapshot.babyName, plan: plan, age: age, history: snapshot.history)
         }
       }
+      .sheet(isPresented: $showingWeaning) { WeaningSheet() }
+      #if DEBUG
+        // Screenshots: `-weaningScreen setup|sheet|checkin|checkin-selfharm [-weaningScroll progress|steps|help]`.
+        .sheet(item: $debugWeaning) { item in
+          let screen = item.id
+          if screen == "setup" {
+            NavigationStack { WeaningPlanEditor() }
+          } else {
+            WeaningSheet(
+              checkingIn: screen.hasPrefix("checkin"), scrollTo: UserDefaults.standard.string(forKey: "weaningScroll"),
+              presetSelfHarm: screen == "checkin-selfharm")
+          }
+        }
+        .task { debugWeaning = UserDefaults.standard.string(forKey: "weaningScreen").map(DebugWeaningScreen.init) }
+      #endif
       .sheet(isPresented: $showingDevelopment) {
         if let age = DevelopmentAge(birth: snapshot.baby?.birthDate) {
           DevelopmentSheet(name: snapshot.babyName, age: age)
@@ -70,6 +90,13 @@ struct NowView: View {
         name: snapshot.babyName, plan: plan, age: age, history: snapshot.history,
         activeSleepStart: snapshot.activeSleep?.startedAt, now: now
       ) { showingPlan = true }
+    }
+  }
+
+  @ViewBuilder
+  private func weaningCard(now: Date) -> some View {
+    if let plan = snapshot.weaningPlan {
+      WeaningCard(plan: plan, birthDate: snapshot.baby?.birthDate, now: now) { showingWeaning = true }
     }
   }
 
@@ -563,3 +590,7 @@ private struct ZoomSource: ViewModifier {
     }
   }
 }
+
+#if DEBUG
+  struct DebugWeaningScreen: Identifiable { let id: String }
+#endif

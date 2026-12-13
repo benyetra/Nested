@@ -8,3 +8,4 @@ worker/.wrangler/
 *.xcodeproj/project.xcworkspace/xcuserdata/
 .DS_Store
 mcp/node_modules/
+.factory/

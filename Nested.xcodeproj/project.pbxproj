@@ -7,11 +7,6 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		F2C4D6E8A0B2C4D6E8F0A2B4 /* SleepPlanViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1B3C5D7F9A1B3C5D7E9F1A3 /* SleepPlanViews.swift */; };
-		C9F1A3B5D7E9F1A3B5C7D9E1 /* GrowthViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8E0F2A4C6D8E0F2A4B6C8D0 /* GrowthViews.swift */; };
-		A7D9E1F3B5C7D9E1F3A5B7C9 /* DurationEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6C8D0E2A4B6C8D0E2F4A6B8 /* DurationEditor.swift */; };
-		E5B7C9D1F3A5B7C9D1E3F5A7 /* MissingDataCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4A6B8C0E2F4A6B8C0D2E4F6 /* MissingDataCard.swift */; };
-		B2E4F6081A2C3D5E7F901B23 /* DevelopmentViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D3E5F7091B2C4D6E8F0A12 /* DevelopmentViews.swift */; };
 		004923A9844E4659B3FE21C7 /* NestedCore in Frameworks */ = {isa = PBXBuildFile; productRef = 09F88C5B2DCC117857E8B6A3 /* NestedCore */; };
 		03E9D5A635D26C9E0F23333E /* Controls.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F4B15FD65BE72BF5DAEBB58 /* Controls.swift */; };
 		060E77EC0B55291AF611CA81 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 928CED87F98B6BDC315D4C44 /* Assets.xcassets */; };
@@ -24,6 +19,7 @@
 		24DA720400652D8672F4284F /* DeveloperAlarmView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7BC844C6F96CF0493EE42379 /* DeveloperAlarmView.swift */; };
 		285AA4DCE1199A975C2F4C85 /* NestedData in Frameworks */ = {isa = PBXBuildFile; productRef = 7DFF2210B97CA97B9DC6D075 /* NestedData */; };
 		2A918D1CFC77956928334228 /* StatusProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38509F1FDE96205E90E77E92 /* StatusProvider.swift */; };
+		2AAD3841E467AAEBF65773FA /* DevelopmentViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1AC23CCCACB5395960DB5B73 /* DevelopmentViews.swift */; };
 		2AD6BB4C98E39F576D122ECC /* NestedWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = D2021320DE439586EB97AA4D /* NestedWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		2DC018396564E79C59CB3A0C /* NestedWatch.app in Embed Dependencies */ = {isa = PBXBuildFile; fileRef = 56959C95CC5F25C6F7C68BAE /* NestedWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		3665AB04AFA313DCD4EBA5EE /* TimerLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = A80044DBC4ED0F1720381779 /* TimerLiveActivity.swift */; };
@@ -38,6 +34,7 @@
 		49E33C480E4142465210DCB6 /* NestedIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9937A0258D1875A9F5838CAB /* NestedIntents.swift */; };
 		4C64C726FF198DDF9C30EE4D /* PartnerPushService.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF9E8F3E47FC7E3E175DD747 /* PartnerPushService.swift */; };
 		4E0898FF9FD90E4F1195844A /* TrendsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCBE6770AB3BCF5251F14428 /* TrendsView.swift */; };
+		5117E204BB97B2EC3308A818 /* GrowthViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93D1518879001BDD3946D6BB /* GrowthViews.swift */; };
 		519E4A1427A5D6A7CCD0168B /* FeedAlarmService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79F9BD97C280ED48E577A9B3 /* FeedAlarmService.swift */; };
 		578000FB9C0DA904D4B51645 /* EventStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1C333F36C3664DC977CB861 /* EventStyle.swift */; };
 		5830D95CFAEBC913F46070AE /* NestedIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9937A0258D1875A9F5838CAB /* NestedIntents.swift */; };
@@ -60,6 +57,8 @@
 		955AE7BE027F291DC5983E1F /* SharedStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F81D6F5EE83517A82EE9D93B /* SharedStore.swift */; };
 		95E97C255FAE14C385F847C7 /* AlarmTestIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 273871A24D508E4702499DCD /* AlarmTestIntents.swift */; };
 		9AD0D64045452F970009C290 /* EventStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1C333F36C3664DC977CB861 /* EventStyle.swift */; };
+		A33E7E40E06402CF28B36372 /* WeaningSetup.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA9CC2504DF1058E56DF0A3B /* WeaningSetup.swift */; };
+		A5EE39A20642ADDDAC33E68F /* SleepPlanViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06D324CBF36F44A7953C0B1B /* SleepPlanViews.swift */; };
 		AA5C1BD0E8575FB821DF2141 /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FCBC54662473BA7C52543E6 /* OnboardingView.swift */; };
 		AABFDCEE96D217CC75581A33 /* NestedComplications.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78C2410E8E91C3B2512EEC45 /* NestedComplications.swift */; };
 		AFACAA1B777AA4609D91EC8C /* NestedData in Frameworks */ = {isa = PBXBuildFile; productRef = 3868C2E6E7086AFE6C858786 /* NestedData */; };
@@ -67,6 +66,7 @@
 		BA12DA8432905FB80183FA55 /* MedicationEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92B9431F1387C3B4F0E4617F /* MedicationEditor.swift */; };
 		BCE975F72FC8A3F67093A8ED /* QuestionsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08ECE97C6AFFCA42E57C6A04 /* QuestionsView.swift */; };
 		BE6F052D785B256BC5E271A1 /* DoctorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 565A5F0C380B13AE106A5291 /* DoctorView.swift */; };
+		C15758CF359A592C788B9E06 /* MissingDataCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A567682D6CE770C9A1979AB5 /* MissingDataCard.swift */; };
 		C1EA0573546A211BD305E60A /* NestedWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7CE3A5AD7028CC5A4E58B60F /* NestedWatchApp.swift */; };
 		C1EAF9C178CB8AB9FFC71C36 /* IntentEnums.swift in Sources */ = {isa = PBXBuildFile; fileRef = E434350A0E2EEBAD1CD31714 /* IntentEnums.swift */; };
 		C4876B05EA7D3434C04B7E57 /* LogSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4F312FB9324411FA43A7207 /* LogSheet.swift */; };
@@ -74,6 +74,7 @@
 		CAB13187C770A9DC0D8D94D6 /* BackdatePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = B780B548695091F36ADF2A6C /* BackdatePicker.swift */; };
 		CB2ADD69F11B6478E5A819BC /* NestedWidgetsBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24FA6E29A1D9C860CE81FA2F /* NestedWidgetsBundle.swift */; };
 		CB6E10421A08A0C1833503F7 /* NestedShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B5B09309778CBF388BE295B /* NestedShortcuts.swift */; };
+		CD3F5962C5D3B60EEE197E9E /* WeaningViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7474EE01B5586F9B57F236AC /* WeaningViews.swift */; };
 		CD8CE71B8FF5B0D2FCAAA273 /* NestedWatchWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 9365375C6E2E05BB5D022A72 /* NestedWatchWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		CEFE9EE769FC9C22F34004B7 /* NowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 565A179D159ED5DBEA273C71 /* NowView.swift */; };
 		D5AE3D0FC3197D90975B1EF1 /* MedicationReminderService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5DBE0665BFA54156AFA31A1 /* MedicationReminderService.swift */; };
@@ -81,6 +82,7 @@
 		DC7D53231F1200B44F3D1FC8 /* StatusWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4DCADA0090B274C1BF02871C /* StatusWidgets.swift */; };
 		DD60D91245BED301F5D5E27B /* IntentEnums.swift in Sources */ = {isa = PBXBuildFile; fileRef = E434350A0E2EEBAD1CD31714 /* IntentEnums.swift */; };
 		DF494E52E416B05FA3DBBD53 /* NestedTimerAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1FB228B66C21738503511E59 /* NestedTimerAttributes.swift */; };
+		E2AFCAD998C1EB73DE9DED95 /* DurationEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 366C41BA75402762F74F0426 /* DurationEditor.swift */; };
 		E312B6AFE0DC9D250D208CF6 /* StatusProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38509F1FDE96205E90E77E92 /* StatusProvider.swift */; };
 		E4B774F8EA904C18D86F6F54 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 060514F2A3D3668B3136DF5A /* Assets.xcassets */; };
 		ED95CC17300B1FD98E938771 /* QuestionEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A903AE065D7EE4F6FAD9374 /* QuestionEditor.swift */; };
@@ -158,14 +160,11 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-		E1B3C5D7F9A1B3C5D7E9F1A3 /* SleepPlanViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SleepPlanViews.swift; sourceTree = "<group>"; };
-		B8E0F2A4C6D8E0F2A4B6C8D0 /* GrowthViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrowthViews.swift; sourceTree = "<group>"; };
-		F6C8D0E2A4B6C8D0E2F4A6B8 /* DurationEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DurationEditor.swift; sourceTree = "<group>"; };
-		D4A6B8C0E2F4A6B8C0D2E4F6 /* MissingDataCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MissingDataCard.swift; sourceTree = "<group>"; };
-		A1D3E5F7091B2C4D6E8F0A12 /* DevelopmentViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DevelopmentViews.swift; sourceTree = "<group>"; };
 		00F45F33AE54D87F0382834B /* EntryEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EntryEditor.swift; sourceTree = "<group>"; };
 		060514F2A3D3668B3136DF5A /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		06D324CBF36F44A7953C0B1B /* SleepPlanViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SleepPlanViews.swift; sourceTree = "<group>"; };
 		08ECE97C6AFFCA42E57C6A04 /* QuestionsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuestionsView.swift; sourceTree = "<group>"; };
+		1AC23CCCACB5395960DB5B73 /* DevelopmentViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DevelopmentViews.swift; sourceTree = "<group>"; };
 		1B5B09309778CBF388BE295B /* NestedShortcuts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NestedShortcuts.swift; sourceTree = "<group>"; };
 		1E5C0B3CB118AFA28201C6AC /* NotificationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationService.swift; sourceTree = "<group>"; };
 		1FB228B66C21738503511E59 /* NestedTimerAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NestedTimerAttributes.swift; sourceTree = "<group>"; };
@@ -173,6 +172,7 @@
 		24FA6E29A1D9C860CE81FA2F /* NestedWidgetsBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NestedWidgetsBundle.swift; sourceTree = "<group>"; };
 		273871A24D508E4702499DCD /* AlarmTestIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlarmTestIntents.swift; sourceTree = "<group>"; };
 		28FE6CB74F1AD6D124406D45 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		366C41BA75402762F74F0426 /* DurationEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DurationEditor.swift; sourceTree = "<group>"; };
 		38509F1FDE96205E90E77E92 /* StatusProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusProvider.swift; sourceTree = "<group>"; };
 		3A124C5ADDDD98E82C9570F6 /* LiveActivityService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityService.swift; sourceTree = "<group>"; };
 		422B30E41AD3CC69EF019495 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
@@ -191,6 +191,7 @@
 		5DB3292CAA75474E508D4C5F /* NestedWatchWidgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = NestedWatchWidgets.entitlements; sourceTree = "<group>"; };
 		6542CEAE492A8AAC46C1CF1E /* NestedWidgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = NestedWidgets.entitlements; sourceTree = "<group>"; };
 		66005C6A1A7C6A547ABA33DE /* Design.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Design.swift; sourceTree = "<group>"; };
+		7474EE01B5586F9B57F236AC /* WeaningViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeaningViews.swift; sourceTree = "<group>"; };
 		777115F84D94225BC9F47957 /* AlarmCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlarmCard.swift; sourceTree = "<group>"; };
 		78C2410E8E91C3B2512EEC45 /* NestedComplications.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NestedComplications.swift; sourceTree = "<group>"; };
 		79F9BD97C280ED48E577A9B3 /* FeedAlarmService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedAlarmService.swift; sourceTree = "<group>"; };
@@ -204,12 +205,15 @@
 		92B9431F1387C3B4F0E4617F /* MedicationEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MedicationEditor.swift; sourceTree = "<group>"; };
 		934A617504790F63E7C6CC3B /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
 		9365375C6E2E05BB5D022A72 /* NestedWatchWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = NestedWatchWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		93D1518879001BDD3946D6BB /* GrowthViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrowthViews.swift; sourceTree = "<group>"; };
 		9786CCCD3C2A5F6F367331C7 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		97DDB3E3EBFC28C27670A6A8 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		9937A0258D1875A9F5838CAB /* NestedIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NestedIntents.swift; sourceTree = "<group>"; };
 		9E84EB11BB7BAC00E7F93373 /* TrendCharts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrendCharts.swift; sourceTree = "<group>"; };
 		9F4B15FD65BE72BF5DAEBB58 /* Controls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Controls.swift; sourceTree = "<group>"; };
+		A567682D6CE770C9A1979AB5 /* MissingDataCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MissingDataCard.swift; sourceTree = "<group>"; };
 		A80044DBC4ED0F1720381779 /* TimerLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerLiveActivity.swift; sourceTree = "<group>"; };
+		AA9CC2504DF1058E56DF0A3B /* WeaningSetup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeaningSetup.swift; sourceTree = "<group>"; };
 		AD79A56A806BAF8047488BFB /* NestedKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = NestedKit; path = NestedKit; sourceTree = SOURCE_ROOT; };
 		AF9E8F3E47FC7E3E175DD747 /* PartnerPushService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PartnerPushService.swift; sourceTree = "<group>"; };
 		B02CEAB7C3323E199E0266A4 /* TimelineScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineScreen.swift; sourceTree = "<group>"; };
@@ -271,30 +275,6 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		A3D5E7F9B1C3D5E7F9A1B3C5 /* SleepPlan */ = {
-			isa = PBXGroup;
-			children = (
-				E1B3C5D7F9A1B3C5D7E9F1A3 /* SleepPlanViews.swift */,
-			);
-			path = SleepPlan;
-			sourceTree = "<group>";
-		};
-		D0A2B4C6E8F0A2B4C6D8E0F2 /* Growth */ = {
-			isa = PBXGroup;
-			children = (
-				B8E0F2A4C6D8E0F2A4B6C8D0 /* GrowthViews.swift */,
-			);
-			path = Growth;
-			sourceTree = "<group>";
-		};
-		C3F507192B3D4E6F81A02C34 /* Development */ = {
-			isa = PBXGroup;
-			children = (
-				A1D3E5F7091B2C4D6E8F0A12 /* DevelopmentViews.swift */,
-			);
-			path = Development;
-			sourceTree = "<group>";
-		};
 		01D3827676F405168AF88B8F = {
 			isa = PBXGroup;
 			children = (
@@ -326,6 +306,14 @@
 				5423420A102F3FFB5563EA79 /* IntentTests.swift */,
 			);
 			path = Tests;
+			sourceTree = "<group>";
+		};
+		4166CCBEE10F0F7AD0CD820E /* Growth */ = {
+			isa = PBXGroup;
+			children = (
+				93D1518879001BDD3946D6BB /* GrowthViews.swift */,
+			);
+			path = Growth;
 			sourceTree = "<group>";
 		};
 		4B1647223804D665CD35E860 /* Services */ = {
@@ -370,9 +358,8 @@
 			children = (
 				D1D5C11DFF5A1EE3F74DD859 /* Avatars */,
 				CC164C265E169839052DDF7B /* Design */,
-				C3F507192B3D4E6F81A02C34 /* Development */,
-				D0A2B4C6E8F0A2B4C6D8E0F2 /* Growth */,
-				A3D5E7F9B1C3D5E7F9A1B3C5 /* SleepPlan */,
+				771CD7FBF8648CA35B617E84 /* Development */,
+				4166CCBEE10F0F7AD0CD820E /* Growth */,
 				E895F6D43B180FE80793ED9F /* Intents */,
 				E0F127FBAD6ACF68BAAEBAEB /* Log */,
 				EC3F86FFFBFD94E7E5C15F72 /* Medications */,
@@ -381,8 +368,10 @@
 				5E5221DC2A6316B531A65B8D /* Questions */,
 				4B1647223804D665CD35E860 /* Services */,
 				14CD321AF95A7E1CC63EAAB4 /* Settings */,
+				9C06A801F8583AFC64D4F1B9 /* SleepPlan */,
 				DE426AD2CA8FC4A6A73C1708 /* Timeline */,
 				8844AE8F84387E82B1406A60 /* Trends */,
+				CF80C7E1080F739CC00FF6C3 /* Weaning */,
 				934A617504790F63E7C6CC3B /* AppModel.swift */,
 				060514F2A3D3668B3136DF5A /* Assets.xcassets */,
 				F3D2834A6ADC7E9FBE37795F /* Info.plist */,
@@ -391,6 +380,14 @@
 				97DDB3E3EBFC28C27670A6A8 /* RootView.swift */,
 			);
 			path = App;
+			sourceTree = "<group>";
+		};
+		771CD7FBF8648CA35B617E84 /* Development */ = {
+			isa = PBXGroup;
+			children = (
+				1AC23CCCACB5395960DB5B73 /* DevelopmentViews.swift */,
+			);
+			path = Development;
 			sourceTree = "<group>";
 		};
 		83EF916C11C96D24900C7165 /* Onboarding */ = {
@@ -419,6 +416,14 @@
 			name = Packages;
 			sourceTree = "<group>";
 		};
+		9C06A801F8583AFC64D4F1B9 /* SleepPlan */ = {
+			isa = PBXGroup;
+			children = (
+				06D324CBF36F44A7953C0B1B /* SleepPlanViews.swift */,
+			);
+			path = SleepPlan;
+			sourceTree = "<group>";
+		};
 		A7A7B031953F8641EB6B7BAC /* Products */ = {
 			isa = PBXGroup;
 			children = (
@@ -435,8 +440,8 @@
 			isa = PBXGroup;
 			children = (
 				777115F84D94225BC9F47957 /* AlarmCard.swift */,
+				A567682D6CE770C9A1979AB5 /* MissingDataCard.swift */,
 				565A179D159ED5DBEA273C71 /* NowView.swift */,
-				D4A6B8C0E2F4A6B8C0D2E4F6 /* MissingDataCard.swift */,
 			);
 			path = Now;
 			sourceTree = "<group>";
@@ -446,7 +451,7 @@
 			children = (
 				B780B548695091F36ADF2A6C /* BackdatePicker.swift */,
 				66005C6A1A7C6A547ABA33DE /* Design.swift */,
-				F6C8D0E2A4B6C8D0E2F4A6B8 /* DurationEditor.swift */,
+				366C41BA75402762F74F0426 /* DurationEditor.swift */,
 			);
 			path = Design;
 			sourceTree = "<group>";
@@ -461,6 +466,15 @@
 				F81D6F5EE83517A82EE9D93B /* SharedStore.swift */,
 			);
 			path = Shared;
+			sourceTree = "<group>";
+		};
+		CF80C7E1080F739CC00FF6C3 /* Weaning */ = {
+			isa = PBXGroup;
+			children = (
+				AA9CC2504DF1058E56DF0A3B /* WeaningSetup.swift */,
+				7474EE01B5586F9B57F236AC /* WeaningViews.swift */,
+			);
+			path = Weaning;
 			sourceTree = "<group>";
 		};
 		D1D5C11DFF5A1EE3F74DD859 /* Avatars */ = {
@@ -724,7 +738,6 @@
 				};
 			};
 			buildConfigurationList = C2C91ACF9C5825E107ACD81C /* Build configuration list for PBXProject "Nested" */;
-			compatibilityVersion = "Xcode 14.0";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -737,14 +750,15 @@
 				AE758CE76017EA8B296847B0 /* XCLocalSwiftPackageReference "NestedKit" */,
 			);
 			preferredProjectObjectVersion = 77;
+			productRefGroup = A7A7B031953F8641EB6B7BAC /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
 				A4D01955B5397E940F10B20D /* Nested */,
-				C456101192606D5D9049ECE1 /* NestedTests */,
+				4536A2B4F75436A2F262B66D /* NestedWidgets */,
 				8745669BF8726FCF42B98D5C /* NestedWatch */,
 				0E43A9BC51B84C25B7B75D8B /* NestedWatchWidgets */,
-				4536A2B4F75436A2F262B66D /* NestedWidgets */,
+				C456101192606D5D9049ECE1 /* NestedTests */,
 			);
 		};
 /* End PBXProject section */
@@ -809,12 +823,14 @@
 				7E42D45A2D2609D87B6249BF /* AvatarModel.swift in Sources */,
 				CAB13187C770A9DC0D8D94D6 /* BackdatePicker.swift in Sources */,
 				3F84CB78DFF03B7BBC139098 /* Design.swift in Sources */,
-				A7D9E1F3B5C7D9E1F3A5B7C9 /* DurationEditor.swift in Sources */,
 				24DA720400652D8672F4284F /* DeveloperAlarmView.swift in Sources */,
+				2AAD3841E467AAEBF65773FA /* DevelopmentViews.swift in Sources */,
 				BE6F052D785B256BC5E271A1 /* DoctorView.swift in Sources */,
+				E2AFCAD998C1EB73DE9DED95 /* DurationEditor.swift in Sources */,
 				936E5F1ABB079E2D5F52171E /* EntryEditor.swift in Sources */,
 				578000FB9C0DA904D4B51645 /* EventStyle.swift in Sources */,
 				519E4A1427A5D6A7CCD0168B /* FeedAlarmService.swift in Sources */,
+				5117E204BB97B2EC3308A818 /* GrowthViews.swift in Sources */,
 				C77876485A799246823222E9 /* HuckleberryImportSheet.swift in Sources */,
 				EF464E73F140B00C0CA41D8D /* IdentityBackup.swift in Sources */,
 				19EB1CF02C26EF90DF485BFA /* InsightViews.swift in Sources */,
@@ -824,31 +840,31 @@
 				BA12DA8432905FB80183FA55 /* MedicationEditor.swift in Sources */,
 				D5AE3D0FC3197D90975B1EF1 /* MedicationReminderService.swift in Sources */,
 				6687EAFDCD3FCD667440EA8D /* MedicationsList.swift in Sources */,
+				C15758CF359A592C788B9E06 /* MissingDataCard.swift in Sources */,
 				DB0A0F2DAA0BD1C0D45A3AAC /* NestedApp.swift in Sources */,
 				5830D95CFAEBC913F46070AE /* NestedIntents.swift in Sources */,
 				CB6E10421A08A0C1833503F7 /* NestedShortcuts.swift in Sources */,
 				07AE9D98C54F62F8AF91244C /* NestedTimerAttributes.swift in Sources */,
 				1E42838A51DE81667BF4DBF3 /* NotificationService.swift in Sources */,
 				CEFE9EE769FC9C22F34004B7 /* NowView.swift in Sources */,
-				E5B7C9D1F3A5B7C9D1E3F5A7 /* MissingDataCard.swift in Sources */,
-				C9F1A3B5D7E9F1A3B5C7D9E1 /* GrowthViews.swift in Sources */,
-				F2C4D6E8A0B2C4D6E8F0A2B4 /* SleepPlanViews.swift in Sources */,
 				AA5C1BD0E8575FB821DF2141 /* OnboardingView.swift in Sources */,
 				4C64C726FF198DDF9C30EE4D /* PartnerPushService.swift in Sources */,
 				ED95CC17300B1FD98E938771 /* QuestionEditor.swift in Sources */,
 				BCE975F72FC8A3F67093A8ED /* QuestionsView.swift in Sources */,
-				B2E4F6081A2C3D5E7F901B23 /* DevelopmentViews.swift in Sources */,
 				413F3D3A79CB0D5A3046C61D /* ReportRenderer.swift in Sources */,
 				6CB94683150335A2D2821FEB /* RichTextBridge.swift in Sources */,
 				3A7637EF9E344DC390DB976D /* RootView.swift in Sources */,
 				F0EDB060D1CFE3580DE67D1A /* SettingsView.swift in Sources */,
 				3F9DE941CB800DECB286DC25 /* SharedStore.swift in Sources */,
 				3D68A0FCB9C39199FCD29CB3 /* SideEffects.swift in Sources */,
+				A5EE39A20642ADDDAC33E68F /* SleepPlanViews.swift in Sources */,
 				E312B6AFE0DC9D250D208CF6 /* StatusProvider.swift in Sources */,
 				7202CA5E353D833B59C637FD /* SummaryService.swift in Sources */,
 				5CFC1670FA65B8D625CA5A34 /* TimelineScreen.swift in Sources */,
 				70829BDBBB51793424DCF4C6 /* TrendCharts.swift in Sources */,
 				4E0898FF9FD90E4F1195844A /* TrendsView.swift in Sources */,
+				A33E7E40E06402CF28B36372 /* WeaningSetup.swift in Sources */,
+				CD3F5962C5D3B60EEE197E9E /* WeaningViews.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

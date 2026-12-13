@@ -123,6 +123,10 @@ public protocol EventStore: Sendable {
   func sleepPlan() throws -> SleepPlan?
   func saveSleepPlan(_ plan: SleepPlan) throws
 
+  // Weaning plan
+  func weaningPlan() throws -> WeaningPlan?
+  func saveWeaningPlan(_ plan: WeaningPlan) throws
+
   func draftMedication() throws -> Medication
   func medications() throws -> [Medication]
   func saveMedication(_ medication: Medication) throws
@@ -721,6 +725,25 @@ public struct LiveEventStore: EventStore {
         id: try SleepPlanRow.where { $0.babyID.eq(baby.id) }.fetchOne(db)?.id ?? UUID(), babyID: baby.id,
         plan: encoded, updatedBy: owner(), editedAt: stamp)
       try SleepPlanRow.upsert { row }.execute(db)
+    }
+  }
+
+  public func weaningPlan() throws -> WeaningPlan? {
+    try database.read { db in
+      guard let baby = try Self.currentBaby(db) else { return nil }
+      return try WeaningPlanRow.where { $0.babyID.eq(baby.id) }.fetchOne(db)?.decoded
+    }
+  }
+
+  public func saveWeaningPlan(_ plan: WeaningPlan) throws {
+    let stamp = now()
+    let encoded = WeaningPlanRow.encode(plan)
+    try database.write { db in
+      let baby = try requireBaby(db)
+      let row = WeaningPlanRow(
+        id: try WeaningPlanRow.where { $0.babyID.eq(baby.id) }.fetchOne(db)?.id ?? UUID(), babyID: baby.id,
+        plan: encoded, updatedBy: owner(), editedAt: stamp)
+      try WeaningPlanRow.upsert { row }.execute(db)
     }
   }
 

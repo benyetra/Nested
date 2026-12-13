@@ -62,6 +62,8 @@ public struct NestedSnapshot: Hashable, Sendable {
   public var medications: [Medication] = []
   /// The parents' sleep plan, when they have set one up.
   public var sleepPlan: SleepPlan?
+  /// The parents' weaning plan, when they have started one.
+  public var weaningPlan: WeaningPlan?
   /// The last two weeks of doses, newest first.
   public var medicationDoses: [MedicationDose] = []
 
@@ -227,6 +229,7 @@ public enum SnapshotBuilder {
     )
     snapshot.myDeviceID = deviceID
     snapshot.sleepPlan = sleepPlan
+    snapshot.weaningPlan = try WeaningPlanRow.where { $0.babyID.eq(baby.id) }.fetchOne(db)?.decoded
     return snapshot
   }
 }

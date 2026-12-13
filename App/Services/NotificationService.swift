@@ -52,6 +52,7 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
 
   func reconcile(_ snapshot: NestedSnapshot) {
     scheduleFeedReminder(snapshot)
+    scheduleWeaningStep(snapshot)
     postFlags(snapshot)
   }
 
@@ -68,6 +69,32 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
     content.interruptionLevel = .timeSensitive
     let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, fireAt.timeIntervalSinceNow), repeats: false)
     center.add(UNNotificationRequest(identifier: reminderID, content: content, trigger: trigger))
+  }
+
+  /// One notification at 9:00 on the day the engine says the next weaning drop is due. Nothing while a
+  /// hold, a slip pause or the readiness gate keeps the drop closed; it comes back once that clears.
+  /// ponytail: uses the snapshot's 14 days of history; slip pauses only look at the last few days.
+  private func scheduleWeaningStep(_ snapshot: NestedSnapshot) {
+    let id = "weaning-step"
+    center.removePendingNotificationRequests(withIdentifiers: [id])
+    let calendar = Calendar.current
+    let now = Date()
+    guard let plan = snapshot.weaningPlan else { return }
+    let status = WeaningPlanner.status(
+      plan: plan, history: snapshot.history, birthDate: snapshot.baby?.birthDate, now: now, calendar: calendar)
+    let closed: Set<WeaningStatus.Blocker> = [.hold, .slipping, .checkInNotClear]
+    guard status.phase == .active || status.phase == .upcoming, status.hold == nil,
+      let next = status.nextDrop, closed.isDisjoint(with: next.blockers),
+      let fireAt = calendar.date(bySettingHour: 9, minute: 0, second: 0, of: next.dueOn.start(in: calendar)),
+      fireAt > now
+    else { return }
+    let content = UNMutableNotificationContent()
+    content.title = "Weaning"
+    content.body = "Next weaning step is ready — check in."
+    let parts = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: fireAt)
+    center.add(
+      UNNotificationRequest(
+        identifier: id, content: content, trigger: UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)))
   }
 
   private func postFlags(_ snapshot: NestedSnapshot) {
