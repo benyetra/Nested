@@ -130,6 +130,11 @@ struct SettingsView: View {
         } label: {
           Label("Sleep plan", systemImage: "calendar.badge.clock")
         }
+        NavigationLink {
+          WeaningPlanEditor()
+        } label: {
+          Label("Weaning plan", systemImage: "drop.halffull")
+        }
       } header: {
         Text("Predictions")
       } footer: {

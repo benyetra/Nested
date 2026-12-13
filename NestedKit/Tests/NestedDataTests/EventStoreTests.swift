@@ -37,6 +37,31 @@ private final class LockedArray<Element>: @unchecked Sendable {
   }
 }
 
+/// FIFO async lock: one suite at a time may own the `DevicePrefs.defaults` global.
+private actor DevicePrefsLock {
+  static let shared = DevicePrefsLock()
+  private var held = false
+  private var waiters: [CheckedContinuation<Void, Never>] = []
+  func acquire() async {
+    if held { await withCheckedContinuation { waiters.append($0) } } else { held = true }
+  }
+  func release() {
+    if waiters.isEmpty { held = false } else { waiters.removeFirst().resume() }
+  }
+}
+
+/// Applied to every suite that touches `DevicePrefs.defaults`, so suites don't swap it under each other.
+struct DevicePrefsTrait: SuiteTrait, TestScoping {
+  func provideScope(for test: Test, testCase: Test.Case?, performing body: @Sendable () async throws -> Void) async throws {
+    await DevicePrefsLock.shared.acquire()
+    do { try await body() } catch { await DevicePrefsLock.shared.release(); throw error }
+    await DevicePrefsLock.shared.release()
+  }
+}
+extension Trait where Self == DevicePrefsTrait {
+  static var ownsDevicePrefs: Self { Self() }
+}
+
 /// Store over an in-memory database with a named owner and controllable clock.
 func makeStore(
   owner: String = "Bennett",
@@ -50,7 +75,7 @@ func makeStore(
   return LiveEventStore(database: db, owner: { owner }, now: { clock.now }, calendar: utc)
 }
 
-@Suite("EventStore", .serialized)
+@Suite("EventStore", .serialized, .ownsDevicePrefs)
 struct EventStoreTests {
   @Test("Each event type can be created, edited, deleted and restored")
   func crudAllTypes() throws {
@@ -216,7 +241,7 @@ struct EventStoreTests {
   }
 }
 
-@Suite("Feed alarm", .serialized)
+@Suite("Feed alarm", .serialized, .ownsDevicePrefs)
 struct FeedAlarmStoreTests {
   @Test("11:40pm feed arms 2:40am; 1:15am feed moves it to 4:15am")
   func armAndReplace() throws {
@@ -270,7 +295,7 @@ struct FeedAlarmStoreTests {
   }
 }
 
-@Suite("Snapshot, devices, import/export", .serialized)
+@Suite("Snapshot, devices, import/export", .serialized, .ownsDevicePrefs)
 struct SnapshotTests {
   @Test("Snapshot predictions and totals")
   func snapshot() throws {
@@ -334,7 +359,7 @@ struct SnapshotTests {
   }
 }
 
-@Suite("Delete all", .serialized)
+@Suite("Delete all", .serialized, .ownsDevicePrefs)
 struct DeleteAllTests {
   @Test("Deleting all data cascades to every entry")
   func deleteAll() throws {
@@ -352,7 +377,7 @@ struct DeleteAllTests {
 }
 
 
-@Suite("Questions", .serialized)
+@Suite("Questions", .serialized, .ownsDevicePrefs)
 struct QuestionTests {
   @Test("Add, answer, toggle, restore and delete")
   func lifecycle() throws {
@@ -392,7 +417,7 @@ struct QuestionTests {
 }
 
 
-@Suite("Avatars", .serialized)
+@Suite("Avatars", .serialized, .ownsDevicePrefs)
 struct AvatarTests {
   @Test("Set, replace and remove a photo per subject")
   func lifecycle() throws {
@@ -414,7 +439,7 @@ struct AvatarTests {
   }
 }
 
-@Suite("Medications", .serialized)
+@Suite("Medications", .serialized, .ownsDevicePrefs)
 struct MedicationStoreTests {
   private func makeMedication(_ store: LiveEventStore, at start: Date) throws -> Medication {
     var medication = try store.draftMedication()
@@ -500,7 +525,7 @@ struct MedicationStoreTests {
   }
 }
 
-@Suite("Devices", .serialized)
+@Suite("Devices", .serialized, .ownsDevicePrefs)
 struct DeviceListTests {
   @Test("A stale row from an old install is listed, can be removed, and this install can't be")
   func removeStaleDevice() throws {
@@ -553,7 +578,7 @@ struct DeviceListTests {
   }
 }
 
-@Suite("Forgotten timers", .serialized)
+@Suite("Forgotten timers", .serialized, .ownsDevicePrefs)
 struct ForgottenTimerTests {
   func make() throws -> (LiveEventStore, TestClock) {
     let clock = TestClock(t(10))
@@ -640,7 +665,7 @@ struct ForgottenTimerTests {
   }
 }
 
-@Suite("Weight", .serialized)
+@Suite("Weight", .serialized, .ownsDevicePrefs)
 struct WeightStoreTests {
   @Test("Weigh-ins are saved oldest first, edited, deleted and restored")
   func crud() throws {
@@ -684,7 +709,7 @@ struct WeightStoreTests {
   }
 }
 
-@Suite("Sleep plan store", .serialized)
+@Suite("Sleep plan store", .serialized, .ownsDevicePrefs)
 struct SleepPlanStoreTests {
   @Test("A saved plan comes back in the snapshot, and its wake window drives the nap prediction")
   func roundTrip() throws {
@@ -708,7 +733,34 @@ struct SleepPlanStoreTests {
   }
 }
 
-@Suite("Timer state for controls")
+@Suite("Weaning plan store", .serialized, .ownsDevicePrefs)
+struct WeaningPlanStoreTests {
+  func plan() -> WeaningPlan {
+    let day = WeaningPlan.Day(year: 2026, month: 12, day: 1)
+    return WeaningPlan(
+      startDate: day, targetDate: day.adding(28, calendar: .current),
+      feeds: [WeaningPlan.Feed(minute: 480), WeaningPlan.Feed(minute: 720)])
+  }
+
+  @Test("A weaning plan saves one row, round-trips, and replaces on re-save")
+  func roundTrip() throws {
+    let store = try makeStore(clock: TestClock(t(12)))
+    try store.createBaby(name: "Maddie", birthDate: t(day: 1, 8), feedingMode: .mixed, unit: .ml)
+    #expect(try store.weaningPlan() == nil)
+    var p = plan()
+    try store.saveWeaningPlan(p)
+    try store.saveWeaningPlan(p)
+    #expect(try store.weaningPlan() == p)
+    #expect(try store.database.read { db in try WeaningPlanRow.fetchCount(db) } == 1)
+    #expect(try store.snapshot(now: t(12, 5)).weaningPlan == p)
+    p.checkIns.append(WeaningPlan.CheckIn(at: t(12), fullness: .full))
+    try store.saveWeaningPlan(p)
+    #expect(try store.weaningPlan()?.checkIns.count == 1)
+    #expect(try store.database.read { db in try WeaningPlanRow.fetchCount(db) } == 1)
+  }
+}
+
+@Suite("Timer state for controls", .ownsDevicePrefs)
 struct TimerStateCacheTests {
   let now = t(10)
   let started = t(9, 58)

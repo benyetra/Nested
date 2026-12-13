@@ -45,6 +45,7 @@ Use the Apple Developer account for team `87A6J7UY87`.
 
 ## How the PRD maps to code
 
+- **Weaning plan.** Engine in `NestedCore/Weaning.swift` and `WeaningGuidance.swift`; screens in `App/Weaning/`.
 - **Log in one gesture.** Every action is an App Intent in `Shared/Intents/NestedIntents.swift`. The same intents are used by:
   - Home Screen widget buttons
   - Control Center / Lock Screen controls
@@ -70,6 +71,7 @@ Use the Apple Developer account for team `87A6J7UY87`.
 
 ## Deviations and known limits
 
+- **Weaning plan** has no App Intents, widgets or watch surface, no pump-taper schedule for exclusive pumpers, and no solids.
 - **Deployment target is iOS 26 / watchOS 26, not iOS 27.** Every framework the PRD relies on (AlarmKit, Foundation Models, Liquid Glass, controls) shipped in 26, and the app runs on iOS 27. Change `deploymentTarget` in `project.yml` to require 27.
 - **Alarm sound.** AlarmKit doesn't expose a volume ramp, so the alarm uses the system alarm sound.
 - **Snooze** is implemented as "move the shared alarm 10 minutes later", so both phones snooze together.

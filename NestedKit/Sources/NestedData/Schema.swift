@@ -286,6 +286,23 @@ public struct SleepPlanRow: Identifiable, Hashable, Sendable, Codable {
   }
 }
 
+/// The parents' weaning plan: one row per baby, the plan itself as JSON so it can grow without a
+/// new migration.
+@Table("weaningPlans")
+public struct WeaningPlanRow: Identifiable, Hashable, Sendable, Codable {
+  public let id: UUID
+  public var babyID: Baby.ID
+  public var plan = ""
+  public var updatedBy = ""
+  public var editedAt: Date
+
+  public var decoded: WeaningPlan? { try? JSONDecoder().decode(WeaningPlan.self, from: Data(plan.utf8)) }
+
+  public static func encode(_ plan: WeaningPlan) -> String {
+    (try? JSONEncoder().encode(plan)).flatMap { String(data: $0, encoding: .utf8) } ?? ""
+  }
+}
+
 /// One weigh-in. Weight is kept in grams and shown in the baby's unit.
 @Table("weighings")
 public struct Weighing: Identifiable, Hashable, Sendable, Codable {
@@ -775,6 +792,25 @@ public enum NestedSchema {
       try db.execute(
         sql: """
           CREATE INDEX IF NOT EXISTS "idx_sleepPlans_babyID" ON "sleepPlans"("babyID")
+          """)
+    }
+
+    migrator.registerMigration("v7: weaning plans") { db in
+      try #sql(
+        """
+        CREATE TABLE "weaningPlans" (
+          "id" TEXT PRIMARY KEY NOT NULL ON CONFLICT REPLACE DEFAULT (uuid()),
+          "babyID" TEXT NOT NULL REFERENCES "babies"("id") ON DELETE CASCADE,
+          "plan" TEXT NOT NULL ON CONFLICT REPLACE DEFAULT '',
+          "updatedBy" TEXT NOT NULL ON CONFLICT REPLACE DEFAULT '',
+          "editedAt" TEXT NOT NULL ON CONFLICT REPLACE DEFAULT (datetime('now'))
+        ) STRICT
+        """
+      )
+      .execute(db)
+      try db.execute(
+        sql: """
+          CREATE INDEX IF NOT EXISTS "idx_weaningPlans_babyID" ON "weaningPlans"("babyID")
           """)
     }
 

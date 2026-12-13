@@ -28,7 +28,7 @@ private let huckleberryXLSX = Data(base64Encoded: "UEsDBBQAAAAIABYLPl3HHBc8CgAAA
 
 private let newYork = TimeZone(identifier: "America/New_York")!
 
-@Suite("Huckleberry import")
+@Suite("Huckleberry import", .ownsDevicePrefs)
 struct HuckleberryImportTests {
   private func check(_ result: HuckleberryImport.Result) throws {
     #expect(result.count(of: .nursing) == 3)
