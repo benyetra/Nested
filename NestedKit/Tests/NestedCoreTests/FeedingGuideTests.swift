@@ -59,3 +59,88 @@ func plausibleDueDate() {
   #expect(!plausible(-400))
   #expect(!DueDate.isPlausible(birth, birthDate: nil, calendar: utc))
 }
+
+@Suite("Saving the setup page")
+struct FeedingGuideSetupTests {
+  let due = Date(timeIntervalSince1970: 1_700_000_000)
+
+  @Test("The first save records everything the page showed, even fields nobody touched")
+  func firstSave() {
+    var opened = FeedingGuide()
+    opened.pattern = .formula
+    opened.dueDate = due
+    var stored = FeedingGuide()
+    stored.saveSetup(opened, opened: opened)
+    #expect(stored.isSetUp && stored.pattern == .formula)
+    #expect(stored.dueDateRecorded && stored.dueDate == due)
+  }
+
+  @Test("Born on time is recorded as no due date")
+  func bornOnTime() {
+    var opened = FeedingGuide()
+    opened.dueDate = due
+    var edited = opened
+    edited.dueDate = nil
+    var stored = FeedingGuide()
+    stored.saveSetup(edited, opened: opened)
+    #expect(stored.dueDateRecorded && stored.dueDate == nil)
+  }
+
+  @Test("Every edited field is saved")
+  func editedFields() {
+    var edited = FeedingGuide()
+    edited.pattern = .mixedBottles
+    edited.formulaType = .soy
+    edited.breastMilkFortified = true
+    edited.pediatricianMl = 90
+    edited.dueDate = due
+    var stored = FeedingGuide()
+    stored.saveSetup(edited, opened: FeedingGuide())
+    edited.isSetUp = true
+    edited.dueDateRecorded = true
+    #expect(stored == edited)
+
+    var removed = edited
+    removed.pediatricianMl = nil
+    stored.saveSetup(removed, opened: edited)
+    #expect(stored.pediatricianMl == nil)
+  }
+
+  @Test("A partner's change made while the page was open survives")
+  func keepsPartnerChanges() {
+    var opened = FeedingGuide()
+    opened.isSetUp = true
+    opened.dueDateRecorded = true
+    var stored = opened
+    stored.pattern = .formula
+    stored.formulaType = .hypoallergenic
+    stored.pediatricianMl = 90
+    stored.pediatricianSetBy = "Sam"
+    stored.dueDate = due
+    var edited = opened
+    edited.breastMilkFortified = true
+
+    var expected = stored
+    expected.breastMilkFortified = true
+    stored.saveSetup(edited, opened: opened)
+    #expect(stored == expected)
+  }
+
+  @Test("Formula type is asked for unless every bottle is breast milk")
+  func asksFormulaType() {
+    var guide = FeedingGuide()
+    for pattern in FeedingPattern.allCases {
+      guide.pattern = pattern
+      #expect(guide.asksFormulaType() == (pattern != .breastMilk))
+    }
+    guide.pattern = .breastMilk
+    #expect(!guide.asksFormulaType(bottle: .breastMilk))
+    // Opened from a formula bottle that has no number for want of a type.
+    #expect(guide.asksFormulaType(bottle: .formula))
+    #expect(guide.asksFormulaType(bottle: .mixed))
+    guide.formulaType = .soy
+    #expect(guide.asksFormulaType())
+    guide.formulaType = .other
+    #expect(!guide.asksFormulaType())
+  }
+}

@@ -53,6 +53,43 @@ struct FeedSizeTextTests {
     #expect(FeedSizeText.spoken(first, unit: .oz) == "Suggested half an ounce")
   }
 
+  @Test("The line under the bottle amount")
+  func suggestionLine() {
+    #expect(FeedSizeText.suggestion(weighed(), unit: .oz) == "Suggested 4.75 oz · range 4–5.25")
+    #expect(FeedSizeText.suggestion(weighed(), unit: .ml) == "Suggested 135 ml · range 115–160")
+    let first = FeedSizeAmount(ml: oz(0.5), basis: .firstWeek, ageDays: 0)
+    #expect(FeedSizeText.suggestion(first, unit: .oz) == "Suggested 0.5 oz")
+    let pediatrician = pediatrician("Sam", weighDay)
+    #expect(FeedSizeText.suggestion(pediatrician, unit: .ml) == "From your pediatrician: 90 ml")
+    #expect(FeedSizeText.usual(ml: oz(4), unit: .oz) == "Usually takes 4 oz")
+  }
+
+  @Test("The usual amount shows only next to an amount")
+  func displayAmount() {
+    let a = weighed()
+    #expect(
+      FeedSuggestionDisplay(.amount(a), usualMl: 120, offerDismissed: true) == .amount(a, usualMl: 120))
+    #expect(
+      FeedSuggestionDisplay(.amount(a), usualMl: nil, offerDismissed: false) == .amount(a, usualMl: nil))
+  }
+
+  @Test("Not now hides the offer to set up, and nothing else")
+  func displayOffer() {
+    func display(_ reason: FeedSizeResult.Reason, dismissed: Bool) -> FeedSuggestionDisplay {
+      FeedSuggestionDisplay(.none(reason), usualMl: 120, offerDismissed: dismissed)
+    }
+    #expect(display(.needsSetup, dismissed: false) == .offer)
+    #expect(display(.needsSetup, dismissed: true) == .hidden)
+    let opensSettings: Set<FeedSizeResult.Reason> = [
+      .bornEarly, .slowGain, .specializedMilk, .needsFormulaType,
+    ]
+    for reason in FeedSizeResult.Reason.allCases where reason != .needsSetup {
+      #expect(
+        display(reason, dismissed: true)
+          == .reason(reason, opensSettings: opensSettings.contains(reason)))
+    }
+  }
+
   @Test func spokenPediatrician() {
     let a = FeedSizeAmount(ml: 90, basis: .pediatrician(setBy: "Sam", at: weighDay))
     #expect(FeedSizeText.spoken(a, unit: .oz) == "From your pediatrician: 3 ounces")
@@ -134,13 +171,14 @@ struct FeedSizeTextTests {
 
   @Test func wordingRules() {
     var texts = FeedSizeResult.Reason.allCases.map(FeedSizeText.none) + FeedSizeText.cues
-    texts.append(FeedSizeText.disclaimer)
+    texts += [FeedSizeText.disclaimer, FeedSizeText.usual(ml: 120, unit: .oz)]
     let amounts = [weighed(), typical(), firstWeek, pediatrician("Sam", weighDay), pediatrician("", nil)]
     for a in amounts {
       for contents in BottleContents.allCases {
         texts += reasons(a, contents)
       }
       texts.append(FeedSizeText.spoken(a, unit: .oz))
+      texts.append(FeedSizeText.suggestion(a, unit: .oz))
     }
     for text in texts {
       for word in ["should", "target", "goal", "behind"] {

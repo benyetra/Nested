@@ -104,6 +104,12 @@ public struct NestedSnapshot: Hashable, Sendable {
   /// Contents for "repeat last bottle".
   public var defaultBottleContents: BottleContents { lastBottle?.contents ?? .formula }
 
+  /// Contents the bottle sheet starts on: what the setup says bottles hold, else the last bottle's.
+  public var startingBottleContents: BottleContents {
+    guard let feedingGuide, feedingGuide.isSetUp else { return defaultBottleContents }
+    return feedingGuide.pattern.defaultContents ?? defaultBottleContents
+  }
+
   /// This baby's due date: the recorded one, which may be none, else this phone's copy if it could
   /// be theirs.
   public var dueDate: Date? {

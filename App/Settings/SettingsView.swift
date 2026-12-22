@@ -132,6 +132,11 @@ struct SettingsView: View {
         } label: {
           Label("Weaning plan", systemImage: "drop.halffull")
         }
+        NavigationLink {
+          FeedSizeSettings()
+        } label: {
+          Label("Feed size guide", systemImage: "waterbottle.fill")
+        }
       } header: {
         Text("Predictions")
       } footer: {
@@ -257,7 +262,7 @@ struct SettingsView: View {
     } header: {
       Text("Flags")
     } footer: {
-      Text("Defaults follow AAP guidance on HealthyChildren.org. Flags point out patterns worth a call to your pediatrician; they never diagnose.")
+      Text("Defaults follow AAP guidance on HealthyChildren.org. Flags point out patterns worth a call to your pediatrician; they never diagnose. Averaging more than \(Volume.format(ml: FeedSizeGuide.formulaDailyLimitMl, unit: baby.unit)) of formula a day is flagged too.")
     }
   }
 

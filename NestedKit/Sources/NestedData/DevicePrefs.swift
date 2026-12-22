@@ -15,6 +15,7 @@ public struct DevicePrefs: Sendable {
     static let babyID = "babyID"
     static let nightMode = "nightMode"
     static let dueDate = "dueDate"
+    static let feedGuideOfferDismissed = "feedGuideOfferDismissed"
     static let lastLiveActivityPush = "lastLiveActivityPush"
   }
 
@@ -49,6 +50,12 @@ public struct DevicePrefs: Sendable {
   public static var dueDate: Date? {
     get { defaults.object(forKey: Key.dueDate) as? Date }
     set { defaults.set(newValue, forKey: Key.dueDate) }
+  }
+
+  /// "Not now" was tapped on the bottle sheet's offer to set up the feed size guide.
+  public static var feedGuideOfferDismissed: Bool {
+    get { defaults.bool(forKey: Key.feedGuideOfferDismissed) }
+    set { defaults.set(newValue, forKey: Key.feedGuideOfferDismissed) }
   }
 
   /// Initial for the Timeline badge: "B", "Y".

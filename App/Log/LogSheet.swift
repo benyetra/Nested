@@ -123,10 +123,11 @@ struct BottleSheet: View {
 
   init(snapshot: NestedSnapshot) {
     self.snapshot = snapshot
-    let amount = snapshot.defaultBottleMl ?? Volume.roundedMl(90, unit: snapshot.unit)
+    let contents = snapshot.startingBottleContents
+    let amount = snapshot.startingBottleMl(contents: contents, now: Date())
     _ml = State(initialValue: amount)
     _offeredMl = State(initialValue: amount)
-    _contents = State(initialValue: snapshot.defaultBottleContents)
+    _contents = State(initialValue: contents)
     _brand = State(initialValue: snapshot.baby?.formulaBrand ?? "")
   }
 
@@ -135,6 +136,13 @@ struct BottleSheet: View {
       VStack(alignment: .leading, spacing: 20) {
         AmountControl(ml: $ml, unit: snapshot.unit)
           .frame(maxWidth: .infinity)
+
+        FeedSuggestionLine(
+          result: snapshot.feedSuggestion(contents: contents, now: date), contents: contents,
+          usualMl: snapshot.defaultBottleMl, unit: snapshot.unit
+        ) { suggested in
+          withNestedAnimation { ml = suggested }
+        }
 
         Picker("Contents", selection: $contents) {
           ForEach(BottleContents.allCases, id: \.self) { Text($0.title).tag($0) }

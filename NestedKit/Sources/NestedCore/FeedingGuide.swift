@@ -100,6 +100,29 @@ public struct FeedingGuide: Codable, Hashable, Sendable {
   }
 }
 
+extension FeedingGuide {
+  /// Whether the setup page asks for a formula type. `bottle` is the bottle the page was opened from.
+  public func asksFormulaType(bottle: BottleContents? = nil) -> Bool {
+    if pattern != .breastMilk { return true }
+    if let formulaType, formulaType != .other { return true }
+    return bottle == .formula || bottle == .mixed
+  }
+
+  /// Records the setup page's fields. `opened` is what the page started from: a field nobody edited
+  /// keeps its stored value, so a change the other phone made meanwhile isn't undone.
+  public mutating func saveSetup(_ edited: FeedingGuide, opened: FeedingGuide) {
+    if !isSetUp || edited.pattern != opened.pattern { pattern = edited.pattern }
+    if edited.formulaType != opened.formulaType { formulaType = edited.formulaType }
+    if edited.breastMilkFortified != opened.breastMilkFortified {
+      breastMilkFortified = edited.breastMilkFortified
+    }
+    if edited.pediatricianMl != opened.pediatricianMl { pediatricianMl = edited.pediatricianMl }
+    if !dueDateRecorded || edited.dueDate != opened.dueDate { dueDate = edited.dueDate }
+    dueDateRecorded = true
+    isSetUp = true
+  }
+}
+
 public enum DueDate {
   public static let plausibleDays = 120
 

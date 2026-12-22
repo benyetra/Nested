@@ -20,6 +20,18 @@ public enum FeedSizeText {
     a.range.map { "range \(number($0.lowerBound, unit))–\(number($0.upperBound, unit))" }
   }
 
+  /// The line under the bottle amount: "Suggested 4.75 oz · range 4–5.25".
+  public static func suggestion(_ a: FeedSizeAmount, unit: VolumeUnit) -> String {
+    if case .pediatrician = a.basis { return "From your pediatrician: \(amount(a, unit: unit))" }
+    let text = "Suggested \(amount(a, unit: unit))"
+    return range(a, unit: unit).map { "\(text) · \($0)" } ?? text
+  }
+
+  /// "Usually takes 4 oz"
+  public static func usual(ml: Double, unit: VolumeUnit) -> String {
+    "Usually takes \(Volume.format(ml: ml, unit: unit))"
+  }
+
   /// The VoiceOver form of the amount and range.
   public static func spoken(_ a: FeedSizeAmount, unit: VolumeUnit) -> String {
     let value = Volume.displayValue(ml: a.ml, unit: unit)
@@ -44,11 +56,7 @@ public enum FeedSizeText {
     let weight = a.weightGrams.map { WeightFormat.format(grams: $0, unit: unit) }
     switch a.basis {
     case .pediatrician(let setBy, let at):
-      var line = "Your pediatrician's amount"
-      if !setBy.isEmpty || at != nil { line += ", added" }
-      if !setBy.isEmpty { line += " by \(setBy)" }
-      if let at { line += " on \(day(at, calendar))" }
-      lines.append(line)
+      lines.append(pediatricianSource(setBy: setBy, at: at, calendar: calendar))
     case .firstWeek:
       lines.append("In the first week, the amount goes by age alone")
     case .weighed(let on):
@@ -62,6 +70,17 @@ public enum FeedSizeText {
       lines.append("\(contents.title): about \(Volume.format(ml: daily, unit: unit)) a day")
     }
     return lines
+  }
+
+  /// "Your pediatrician's amount, added by Sam on Nov 3"
+  public static func pediatricianSource(
+    setBy: String, at: Date?, calendar: Calendar = .current
+  ) -> String {
+    var line = "Your pediatrician's amount"
+    if !setBy.isEmpty || at != nil { line += ", added" }
+    if !setBy.isEmpty { line += " by \(setBy)" }
+    if let at { line += " on \(day(at, calendar))" }
+    return line
   }
 
   /// Why there's no number.
@@ -112,5 +131,30 @@ public enum FeedSizeText {
       Date.FormatStyle(
         locale: Locale(identifier: "en_US"), calendar: calendar, timeZone: calendar.timeZone
       ).month(.abbreviated).day())
+  }
+}
+
+/// What the bottle sheet shows under the amount.
+public enum FeedSuggestionDisplay: Hashable, Sendable {
+  case hidden
+  /// The offer to set up the guide.
+  case offer
+  case reason(FeedSizeResult.Reason, opensSettings: Bool)
+  case amount(FeedSizeAmount, usualMl: Double?)
+
+  public init(_ result: FeedSizeResult, usualMl: Double?, offerDismissed: Bool) {
+    switch result {
+    case .amount(let amount):
+      self = .amount(amount, usualMl: usualMl)
+    case .none(.needsSetup):
+      self = offerDismissed ? .hidden : .offer
+    case .none(let reason):
+      switch reason {
+      case .bornEarly, .slowGain, .specializedMilk, .needsFormulaType:
+        self = .reason(reason, opensSettings: true)
+      case .needsSetup, .topUp, .needsBirthDate, .overSixMonths:
+        self = .reason(reason, opensSettings: false)
+      }
+    }
   }
 }

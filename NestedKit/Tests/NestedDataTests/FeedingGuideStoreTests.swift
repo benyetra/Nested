@@ -168,6 +168,32 @@ struct FeedingGuideStoreTests {
     #expect(try starting() == 120)
   }
 
+  @Test("A bottle's contents start from the setup, else the last bottle's")
+  func startingContents() throws {
+    let clock = TestClock(day76)
+    let (store, _) = try makeBabyStore(clock: clock)
+    func starting() throws -> BottleContents { try store.snapshot(now: clock.now).startingBottleContents }
+    #expect(try starting() == .formula)
+
+    try store.logBottle(amountMl: 120, contents: .mixed, at: day76.addingTimeInterval(-3 * 3600))
+    try store.updateFeedingGuide { $0.pattern = .breastMilk }
+    #expect(try starting() == .mixed)
+
+    try store.updateFeedingGuide { $0.isSetUp = true }
+    #expect(try starting() == .breastMilk)
+
+    try store.updateFeedingGuide { $0.pattern = .alternating }
+    #expect(try starting() == .mixed)
+  }
+
+  @Test("Not now on the offer to set up is remembered on this phone")
+  func offerDismissed() throws {
+    _ = try makeStore(clock: TestClock(t(12)))
+    #expect(!DevicePrefs.feedGuideOfferDismissed)
+    DevicePrefs.feedGuideOfferDismissed = true
+    #expect(DevicePrefs.feedGuideOfferDismissed)
+  }
+
   @Test("A date only this phone has is never written in the background")
   func localDueDateIsNotWritten() throws {
     let clock = TestClock(t(12))
