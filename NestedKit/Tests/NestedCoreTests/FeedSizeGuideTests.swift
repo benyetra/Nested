@@ -299,6 +299,54 @@ struct FeedSizeGuideTests {
     }
   }
 
+  /// Weigh-ins by day of life for a baby who is `age` days old now.
+  private func byDayOfLife(age: Int, _ entries: [(Int, Double)]) -> [WeightRecord] {
+    entries.map { WeightRecord(at: daysAgo(age - $0.0), grams: $0.1) }
+  }
+
+  private func gain(age: Int, _ entries: [(Int, Double)]) -> InsightSeverity? {
+    FeedSizeGuide.weightGain(
+      birthDate: born(age), dueDate: nil, weights: byDayOfLife(age: age, entries), now: now, calendar: utc)
+  }
+
+  @Test(
+    "Weight lost just after birth isn't slow gain",
+    arguments: [[(0, 3400.0), (4, 3200), (14, 3500)], [(0, 3400), (14, 3550)]])
+  func earlyWeightLoss(entries: [(Int, Double)]) {
+    #expect(amount(suggest(age: 14, weights: byDayOfLife(age: 14, entries))) != nil)
+  }
+
+  @Test func slowGainAfterTheFirstDays() {
+    let under = byDayOfLife(age: 15, [(0, 3400), (4, 3200), (14, 3300)])
+    #expect(suggest(age: 15, weights: under) == .none(.slowGain))
+    let slow = [(0, 3400.0), (4, 3200), (14, 3500), (24, 3550), (35, 3620)]
+    #expect(suggest(age: 35, weights: byDayOfLife(age: 35, slow)) == .none(.slowGain))
+    #expect(gain(age: 35, slow) == .attention)
+  }
+
+  @Test func weightGainLeavesOutTheFirstDays() {
+    #expect(gain(age: 28, [(14, 3600), (21, 3810), (28, 4020)]) == .good)
+    #expect(gain(age: 14, [(4, 3200), (14, 3250)]) == nil)
+    #expect(gain(age: 14, [(5, 3200), (14, 3250)]) == .attention)
+    #expect(gain(age: 14, []) == nil)
+  }
+
+  @Test("Days still match where the clocks change at midnight")
+  func feedsPerDayAcrossAMidnightClockChange() throws {
+    var santiago = Calendar(identifier: .gregorian)
+    santiago.timeZone = try #require(TimeZone(identifier: "America/Santiago"))
+    func at(_ day: Int, _ hour: Int) throws -> Date {
+      try #require(santiago.date(from: DateComponents(year: 2026, month: 9, day: day, hour: hour)))
+    }
+    // Midnight on 6 September is skipped, so that day starts at 01:00.
+    let changeDay = try at(6, 12)
+    #expect(santiago.component(.hour, from: santiago.startOfDay(for: changeDay)) == 1)
+    let feeds = try (2...5).flatMap { day in try (0..<9).map { bottle(try at(day, 2 * $0 + 1)) } }
+    let count = FeedSizeGuide.feedsPerDay(
+      history: History(feeds: feeds), ageDays: 76, now: changeDay, calendar: santiago)
+    #expect(count == 9)
+  }
+
   @Test func restrictionsFollowContents() {
     let enriched = setUp { $0.formulaType = .enriched }
     #expect(suggest(.formula, guide: enriched) == .none(.specializedMilk))

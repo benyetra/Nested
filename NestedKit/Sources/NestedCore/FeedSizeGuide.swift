@@ -37,6 +37,8 @@ public enum FeedSizeGuide {
   public static let topUpWindow: TimeInterval = 30 * 60
   /// WHO's flags for implausible weight-for-age; a weigh-in outside them is taken as a typo.
   static let plausibleWeightZ = -6.0...5.0
+  /// Babies lose weight in the first days, so the rate of gain is read from day 5.
+  static let gainStartsOnDay = 5
 
   private struct AgeRow {
     var throughDay: Int
@@ -89,6 +91,19 @@ public enum FeedSizeGuide {
     return nil
   }
 
+  /// How the latest weigh-ins' rate of gain reads, as of the last of them; nil when there's too
+  /// little to tell.
+  public static func weightGain(
+    birthDate: Date, dueDate: Date?, weights: [WeightRecord], now: Date, calendar: Calendar = .current
+  ) -> InsightSeverity? {
+    let weighIns = plausibleWeighIns(
+      weights, birth: birthDate, due: dueDate, now: now, calendar: calendar
+    ).filter { AgeMath.days(from: birthDate, to: $0.at, calendar: calendar) >= gainStartsOnDay }
+    guard let latest = weighIns.last else { return nil }
+    return growthSeverity(
+      "weight.gain", weighIns, birth: birthDate, due: dueDate, at: latest.at, calendar: calendar)
+  }
+
   /// Median feeds a day over the last three full days, kept inside the limits for the age.
   static func feedsPerDay(history: History, ageDays: Int, now: Date, calendar: Calendar) -> Int {
     let row = row(ageDays: ageDays)
@@ -96,7 +111,10 @@ public enum FeedSizeGuide {
     guard let first = starts.first else { return row.defaultFeeds }
 
     let today = calendar.startOfDay(for: now)
-    func daysBack(_ days: Int) -> Date? { calendar.date(byAdding: .day, value: -days, to: today) }
+    // Where clocks change at midnight, stepping back keeps the hour, so find each day's own start.
+    func daysBack(_ days: Int) -> Date? {
+      calendar.date(byAdding: .day, value: -days, to: today).map { calendar.startOfDay(for: $0) }
+    }
     // Neither the birth day nor the first day of logging is a full day.
     let partial = [daysBack(ageDays), calendar.startOfDay(for: first)]
     let fullDays = (1...3).compactMap(daysBack).filter { !partial.contains($0) }
@@ -131,19 +149,17 @@ public enum FeedSizeGuide {
       return .none(.bornEarly)
     }
 
-    // The age on the growth curve, corrected for an early arrival.
-    func growthAge(_ date: Date) -> Double {
-      let days = DevelopmentGuide.ageDays(
-        birth: birthDate, due: guide.dueDate, now: date, calendar: calendar)
-      return Double(max(0, days))
-    }
-    let weighIns = weights.filter {
-      $0.at <= now && $0.grams > 0
-        && plausibleWeightZ.contains(WeightReference.zScore(grams: $0.grams, ageDays: growthAge($0.at)))
-    }.sorted { $0.at < $1.at }
-    if gainsSlowly(weighIns, birth: birthDate, due: guide.dueDate, now: now, calendar: calendar) {
-      return .none(.slowGain)
-    }
+    let weighIns = plausibleWeighIns(
+      weights, birth: birthDate, due: guide.dueDate, now: now, calendar: calendar)
+    // Slow gain as of the latest weigh-in, or still under birth weight now.
+    let slowGain =
+      weightGain(
+        birthDate: birthDate, dueDate: guide.dueDate, weights: weighIns, now: now, calendar: calendar)
+      == .attention
+      || growthSeverity(
+        "weight.regain", weighIns, birth: birthDate, due: guide.dueDate, at: now, calendar: calendar)
+        == .attention
+    if slowGain { return .none(.slowGain) }
 
     if contents != .breastMilk {
       guard let type = guide.formulaType, type != .other else { return .none(.needsFormulaType) }
@@ -163,6 +179,9 @@ public enum FeedSizeGuide {
     }
 
     // Carry the last weigh-in forward along the baby's own growth curve.
+    func growthAge(_ date: Date) -> Double {
+      curveAge(date, birth: birthDate, due: guide.dueDate, calendar: calendar)
+    }
     let grams: Double
     let basis: FeedSizeAmount.Basis
     if let last = weighIns.last {
@@ -193,17 +212,29 @@ public enum FeedSizeGuide {
         ageDays: ageDays, weightGrams: grams, feedsPerDay: feeds, dailyMl: daily))
   }
 
-  /// Slow gain as of the latest weigh-in, or still under birth weight now.
-  private static func gainsSlowly(
-    _ weighIns: [WeightRecord], birth: Date, due: Date?, now: Date, calendar: Calendar
-  ) -> Bool {
-    guard let latest = weighIns.last else { return false }
-    func flagged(_ id: String, at date: Date) -> Bool {
-      GrowthEngine.insights(
-        weights: weighIns, history: History(), birth: birth, due: due, now: date, unit: .ml,
-        calendar: calendar
-      ).contains { $0.id == id && $0.severity == .attention }
-    }
-    return flagged("weight.gain", at: latest.at) || flagged("weight.regain", at: now)
+  /// The age on the growth curve, corrected for an early arrival.
+  private static func curveAge(_ date: Date, birth: Date, due: Date?, calendar: Calendar) -> Double {
+    Double(max(0, DevelopmentGuide.ageDays(birth: birth, due: due, now: date, calendar: calendar)))
+  }
+
+  /// Weigh-ins that could be real, oldest first.
+  private static func plausibleWeighIns(
+    _ weights: [WeightRecord], birth: Date, due: Date?, now: Date, calendar: Calendar
+  ) -> [WeightRecord] {
+    weights.filter {
+      let age = curveAge($0.at, birth: birth, due: due, calendar: calendar)
+      return $0.at <= now && $0.grams > 0
+        && plausibleWeightZ.contains(WeightReference.zScore(grams: $0.grams, ageDays: age))
+    }.sorted { $0.at < $1.at }
+  }
+
+  /// How `GrowthEngine` rates one finding about these weigh-ins at `date`.
+  private static func growthSeverity(
+    _ id: String, _ weighIns: [WeightRecord], birth: Date, due: Date?, at date: Date, calendar: Calendar
+  ) -> InsightSeverity? {
+    GrowthEngine.insights(
+      weights: weighIns, history: History(), birth: birth, due: due, now: date, unit: .ml,
+      calendar: calendar
+    ).first { $0.id == id }?.severity
   }
 }
