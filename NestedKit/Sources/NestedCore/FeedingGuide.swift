@@ -1,0 +1,101 @@
+import Foundation
+
+/// How the baby is fed, for the feed size guide. Separate from `FeedingMode`, whose synced values
+/// older versions have to keep decoding.
+public enum FeedingPattern: String, Codable, Sendable, CaseIterable, Hashable {
+  case breastMilk
+  case formula
+  case mixedBottles
+  case alternating
+
+  public var title: String {
+    switch self {
+    case .breastMilk: "Breast milk"
+    case .formula: "Formula"
+    case .mixedBottles: "Mixed bottles"
+    case .alternating: "Breast and bottle"
+    }
+  }
+
+  /// What a bottle usually holds; nil when it changes from bottle to bottle.
+  public var defaultContents: BottleContents? {
+    switch self {
+    case .breastMilk: .breastMilk
+    case .formula: .formula
+    case .mixedBottles: .mixed
+    case .alternating: nil
+    }
+  }
+
+  public init(mode: FeedingMode) {
+    switch mode {
+    case .nursing: self = .breastMilk
+    case .bottle: self = .formula
+    case .mixed: self = .alternating
+    }
+  }
+}
+
+public enum FormulaType: String, Codable, Sendable, CaseIterable, Hashable {
+  case standard
+  case gentle
+  case soy
+  case lactoseFree
+  case hypoallergenic
+  case aminoAcid
+  case antiReflux
+  case enriched
+  case other
+
+  public var title: String {
+    switch self {
+    case .standard: "Standard milk-based"
+    case .gentle: "Gentle"
+    case .soy: "Soy"
+    case .lactoseFree: "Lactose-free"
+    case .hypoallergenic: "Hypoallergenic"
+    case .aminoAcid: "Amino acid"
+    case .antiReflux: "Anti-reflux"
+    case .enriched: "Enriched or preterm"
+    case .other: "Not sure or other"
+    }
+  }
+
+  /// Whether the guide works out an amount; the others need the pediatrician's.
+  public var isCalculated: Bool {
+    switch self {
+    case .standard, .gentle, .soy, .lactoseFree: true
+    case .hypoallergenic, .aminoAcid, .antiReflux, .enriched, .other: false
+    }
+  }
+}
+
+/// A baby's feed size guide settings. Stored as JSON like `WeaningPlan`.
+public struct FeedingGuide: Codable, Hashable, Sendable {
+  public var isSetUp = false
+  public var pattern: FeedingPattern = .alternating
+  public var formulaType: FormulaType?
+  public var breastMilkFortified = false
+  public var pediatricianMl: Double?
+  public var pediatricianSetBy = ""
+  public var pediatricianSetAt: Date?
+  /// Tells "born on time" (recorded, no due date) from "never asked".
+  public var dueDateRecorded = false
+  public var dueDate: Date?
+
+  public init() {}
+
+  public init(from decoder: Decoder) throws {
+    let c = try decoder.container(keyedBy: CodingKeys.self)
+    isSetUp = try c.decodeIfPresent(Bool.self, forKey: .isSetUp) ?? false
+    // Read as strings: a partner on a newer version may sync a value this one doesn't know.
+    pattern = try c.decodeIfPresent(String.self, forKey: .pattern).flatMap(FeedingPattern.init) ?? .alternating
+    formulaType = try c.decodeIfPresent(String.self, forKey: .formulaType).map { FormulaType(rawValue: $0) ?? .other }
+    breastMilkFortified = try c.decodeIfPresent(Bool.self, forKey: .breastMilkFortified) ?? false
+    pediatricianMl = try c.decodeIfPresent(Double.self, forKey: .pediatricianMl)
+    pediatricianSetBy = try c.decodeIfPresent(String.self, forKey: .pediatricianSetBy) ?? ""
+    pediatricianSetAt = try c.decodeIfPresent(Date.self, forKey: .pediatricianSetAt)
+    dueDateRecorded = try c.decodeIfPresent(Bool.self, forKey: .dueDateRecorded) ?? false
+    dueDate = try c.decodeIfPresent(Date.self, forKey: .dueDate)
+  }
+}
