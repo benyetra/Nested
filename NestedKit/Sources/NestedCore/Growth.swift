@@ -241,8 +241,12 @@ public enum GrowthEngine {
       }
     }
 
-    // Rate of gain over the last three weeks, from every weigh-in in that window.
-    let window = sorted.filter { now.timeIntervalSince($0.at) <= 21 * 86_400 }
+    // Rate of gain over the last three weeks, from every weigh-in in that window. The first days
+    // are left out, as in the feed size guide: losing weight then is normal.
+    let window = sorted.filter {
+      now.timeIntervalSince($0.at) <= 21 * 86_400
+        && AgeMath.days(from: birth, to: $0.at, calendar: calendar) >= FeedSizeGuide.gainStartsOnDay
+    }
     if latestAge >= 14, window.count >= 2, let first = window.first,
       latest.at.timeIntervalSince(first.at) >= 5 * 86_400, let rate = slope(window)
     {

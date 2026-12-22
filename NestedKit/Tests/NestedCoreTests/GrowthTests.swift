@@ -63,6 +63,33 @@ struct GrowthTests {
     #expect(ids(slow)["weight.gain"] == .attention)
   }
 
+  /// The `weight.gain` severity for weigh-ins given by day of life, as of the last of them.
+  func gain(_ entries: [(Int, Double)]) -> InsightSeverity? {
+    let weights = entries.map { w($0.0 + 1, $0.1) }
+    let found = GrowthEngine.insights(
+      weights: weights, history: History(), birth: birth, now: weights.last!.at, unit: .ml, calendar: utc)
+    return ids(found)["weight.gain"]
+  }
+
+  @Test("Weight lost in the first days isn't slow gain")
+  func earlyLossIsNotSlowGain() {
+    #expect(gain([(0, 3400), (4, 3230), (14, 3480)]) == nil)
+    #expect(gain([(0, 3400), (4, 3230), (11, 3480), (18, 3730)]) == .good)
+  }
+
+  @Test("Slow gain between later weigh-ins is flagged, whatever the first days did")
+  func slowGainAfterTheFirstDays() {
+    #expect(gain([(0, 3400), (4, 3230), (11, 3450), (18, 3500)]) == .attention)
+    // A quick rebound from the early low doesn't hide it.
+    #expect(gain([(4, 3000), (11, 3400), (18, 3450)]) == .attention)
+  }
+
+  @Test("The rate of gain counts weigh-ins from day 5 of life")
+  func gainStartsOnDay5() {
+    #expect(gain([(4, 3230), (14, 3530)]) == nil)
+    #expect(gain([(5, 3230), (14, 3500)]) == .good)
+  }
+
   @Test("A single weigh-in places her on the curve and says so")
   func singleWeight() {
     let found = GrowthEngine.insights(
