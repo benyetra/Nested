@@ -82,7 +82,7 @@ Use the Apple Developer account for team `87A6J7UY87`.
   - No Now card, widget or Siri answer shows the suggestion yet (Phase 2).
   - The weight reference is WHO girls only.
   - It works out amounts for the first 6 months only. It also doesn't work one out for a baby born 3 or more weeks early, after slow gain, or for fortified or specialized milk. A pediatrician's amount entered in its settings is shown in all of these cases.
-  - It ignores weigh-ins before day 5 when judging rate of gain, because of early weight loss. It counts a baby as under birth weight only from a weigh-in on day 10 or later. The growth insight in Trends does neither, so the two can disagree about slow gain.
+  - It ignores weigh-ins before day 5 when judging rate of gain, because of early weight loss. The growth insight in Trends does the same. The guide also counts a baby as under birth weight only from a weigh-in on day 10 or later. Trends doesn't, so the two can disagree about birth weight.
   - "Gaining well" needs a weigh-in from the last 21 days. Slow gain has no such limit.
 - **Deployment target is iOS 26 / watchOS 26, not iOS 27.** Every framework the PRD relies on (AlarmKit, Foundation Models, Liquid Glass, controls) shipped in 26, and the app runs on iOS 27. Change `deploymentTarget` in `project.yml` to require 27.
 - **Alarm sound.** AlarmKit doesn't expose a volume ramp, so the alarm uses the system alarm sound.
