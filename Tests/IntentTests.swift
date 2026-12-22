@@ -46,6 +46,19 @@ struct IntentTests {
     #expect(bottle.contents == .breastMilk)
   }
 
+  @Test("With no bottles logged yet, log bottle uses the suggested size")
+  func logBottleWithoutHistoryUsesSuggestion() async throws {
+    try store.updateFeedingGuide {
+      $0.isSetUp = true
+      $0.formulaType = .standard
+    }
+    let expected = try snapshot.startingBottleMl(contents: .formula, now: Date())
+    #expect(expected != 90)
+    _ = try await LogBottleIntent().perform()
+    let bottle = try #require(try snapshot.lastBottle)
+    #expect(bottle.amountMl == expected)
+  }
+
   @Test func logDiaper() async throws {
     var intent = LogDiaperIntent(type: .dirty)
     intent.color = .mustardYellow

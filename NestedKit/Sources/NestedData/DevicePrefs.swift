@@ -44,8 +44,8 @@ public struct DevicePrefs: Sendable {
     set { defaults.set(newValue.rawValue, forKey: Key.nightMode) }
   }
 
-  /// Original due date, only used to adjust development milestones for a baby born early.
-  /// Kept on the device (not synced) so it needs no database change.
+  /// Original due date of a baby born early. This is a local copy for screens that adjust for age;
+  /// the shared one is in the feed size guide settings, and `DueDateSync` keeps the two in step.
   public static var dueDate: Date? {
     get { defaults.object(forKey: Key.dueDate) as? Date }
     set { defaults.set(newValue, forKey: Key.dueDate) }

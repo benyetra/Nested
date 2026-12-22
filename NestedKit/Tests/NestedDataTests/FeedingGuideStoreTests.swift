@@ -120,4 +120,105 @@ struct FeedingGuideStoreTests {
     try store.deleteAllData()
     #expect(try rows(store).isEmpty)
   }
+
+  /// Day 76 for the baby `makeBabyStore` creates.
+  let day76 = t(day: 1, 8).addingTimeInterval(76 * 86_400)
+
+  @Test("The snapshot carries the guide and every weigh-in, and suggests from them")
+  func snapshotCarriesGuideAndWeights() throws {
+    let clock = TestClock(day76)
+    let (store, _) = try makeBabyStore(clock: clock)
+    try store.updateFeedingGuide {
+      $0.isSetUp = true
+      $0.formulaType = .standard
+    }
+    _ = try store.logWeight(grams: 5900, at: day76, note: "")
+    _ = try store.logWeight(grams: 5000, at: day76.addingTimeInterval(-30 * 86_400), note: "")
+
+    let snapshot = try store.snapshot(now: clock.now)
+    #expect(try snapshot.feedingGuide == store.feedingGuide())
+    #expect(snapshot.weights.map(\.grams) == [5000, 5900])
+    guard case .amount(let amount) = snapshot.feedSuggestion(contents: .formula, now: clock.now, calendar: utc)
+    else {
+      Issue.record("Expected an amount")
+      return
+    }
+    #expect(Volume.displayValue(ml: amount.ml, unit: .ml) == 135)
+  }
+
+  @Test("A bottle starts on the usual amount, else the suggestion, else 90 ml")
+  func startingAmount() throws {
+    let clock = TestClock(day76)
+    let (store, _) = try makeBabyStore(clock: clock)
+    func starting() throws -> Double {
+      try store.snapshot(now: clock.now).startingBottleMl(contents: .formula, now: clock.now, calendar: utc)
+    }
+    #expect(try starting() == 90)
+
+    try store.updateFeedingGuide {
+      $0.isSetUp = true
+      $0.formulaType = .standard
+    }
+    _ = try store.logWeight(grams: 5900, at: day76, note: "")
+    #expect(try starting() == 135)
+
+    try store.logBottle(amountMl: 120, contents: .formula, at: day76.addingTimeInterval(-3 * 3600))
+    #expect(try starting() == 120)
+  }
+
+  @Test("A due date kept on this phone moves to the shared settings, once")
+  func dueDateMovesToSharedRow() throws {
+    let clock = TestClock(t(12))
+    let (store, _) = try makeBabyStore(clock: clock)
+    DevicePrefs.dueDate = t(day: 15, 8)
+    try DueDateSync.reconcile(try store.snapshot(now: clock.now), store: store)
+    let guide = try #require(try store.feedingGuide())
+    #expect(guide.dueDate == t(day: 15, 8))
+    #expect(guide.dueDateRecorded)
+
+    clock.advance(minutes: 5)
+    try DueDateSync.reconcile(try store.snapshot(now: clock.now), store: store)
+    #expect(try rows(store).map(\.editedAt) == [t(12)])
+  }
+
+  @Test("A recorded due date replaces this phone's copy, including born on time")
+  func sharedDueDateWins() throws {
+    let clock = TestClock(t(12))
+    let (store, _) = try makeBabyStore(clock: clock)
+    try store.updateFeedingGuide {
+      $0.dueDate = t(day: 22, 8)
+      $0.dueDateRecorded = true
+    }
+    DevicePrefs.dueDate = t(day: 15, 8)
+    try DueDateSync.reconcile(try store.snapshot(now: clock.now), store: store)
+    #expect(DevicePrefs.dueDate == t(day: 22, 8))
+    #expect(try store.feedingGuide()?.dueDate == t(day: 22, 8))
+
+    try store.updateFeedingGuide { $0.dueDate = nil }
+    try DueDateSync.reconcile(try store.snapshot(now: clock.now), store: store)
+    #expect(DevicePrefs.dueDate == nil)
+  }
+
+  @Test("A snapshot read before the partner's date arrived doesn't overwrite it")
+  func staleSnapshotKeepsSharedDueDate() throws {
+    let clock = TestClock(t(12))
+    let (store, _) = try makeBabyStore(clock: clock)
+    DevicePrefs.dueDate = t(day: 15, 8)
+    let stale = try store.snapshot(now: clock.now)
+    try store.updateFeedingGuide {
+      $0.dueDate = t(day: 22, 8)
+      $0.dueDateRecorded = true
+    }
+    try DueDateSync.reconcile(stale, store: store)
+    #expect(try store.feedingGuide()?.dueDate == t(day: 22, 8))
+  }
+
+  @Test("With no due date on either side, nothing is written")
+  func noLocalDateWritesNothing() throws {
+    let clock = TestClock(t(12))
+    let (store, _) = try makeBabyStore(clock: clock)
+    try DueDateSync.reconcile(try store.snapshot(now: clock.now), store: store)
+    #expect(try rows(store).isEmpty)
+    #expect(DevicePrefs.dueDate == nil)
+  }
 }

@@ -12,7 +12,6 @@ struct SettingsView: View {
   @AppStorage(NotificationService.feedReminderKey) private var feedReminders = false
   @State private var nightMode = DevicePrefs.nightMode
   @State private var ownerName = DevicePrefs.ownerName
-  @State private var dueDate = DevicePrefs.dueDate
   @State private var sharedRecord: SharedRecord?
   @State private var reportDays = 14
   @State private var reportURL: URL?
@@ -22,6 +21,12 @@ struct SettingsView: View {
   @State private var confirmingDeleteAll = false
   @State private var isSharing = false
   @State private var partnerToRemove: Partner?
+
+  /// The shared date once one is recorded, so the partner's shows up; until then, this phone's.
+  private var dueDate: Date? {
+    if let guide = snapshot.feedingGuide, guide.dueDateRecorded { return guide.dueDate }
+    return DevicePrefs.dueDate
+  }
 
   var body: some View {
     NavigationStack {
@@ -59,14 +64,12 @@ struct SettingsView: View {
           selection: Binding(get: { baby.birthDate ?? Date() }, set: { date in save(baby) { $0.birthDate = date } }),
           in: ...Date(), displayedComponents: .date)
         if let due = dueDate {
-          DatePicker("Due date", selection: Binding(get: { due }, set: { dueDate = $0; DevicePrefs.dueDate = $0 }),
+          DatePicker("Due date", selection: Binding(get: { due }, set: { saveDueDate($0) }),
             displayedComponents: .date)
-          Button("Born on time", role: .destructive) { dueDate = nil; DevicePrefs.dueDate = nil }
+          Button("Born on time", role: .destructive) { saveDueDate(nil) }
         } else {
           Button("Born early? Add the due date") {
-            let date = baby.birthDate.map { $0.addingTimeInterval(28 * 86_400) } ?? Date()
-            dueDate = date
-            DevicePrefs.dueDate = date
+            saveDueDate(baby.birthDate.map { $0.addingTimeInterval(28 * 86_400) } ?? Date())
           }
         }
         Picker("Feeding", selection: bind(baby, \.feedingMode)) {
@@ -470,6 +473,18 @@ struct SettingsView: View {
     guard updated != baby else { return }
     model.perform(nil, haptic: .selection, undo: .none) {
       try model.store.updateBaby(updated)
+      return nil
+    }
+  }
+
+  /// The shared settings first, then this phone's copy, only if that worked.
+  private func saveDueDate(_ date: Date?) {
+    model.perform(nil, haptic: .selection, undo: .none) {
+      try model.store.updateFeedingGuide {
+        $0.dueDate = date
+        $0.dueDateRecorded = true
+      }
+      DevicePrefs.dueDate = date
       return nil
     }
   }

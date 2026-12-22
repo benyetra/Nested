@@ -65,6 +65,8 @@ final class SideEffects {
       nursingStart: snapshot.activeNursing?.session.startedAt, sleepStart: snapshot.activeSleep?.startedAt)
     SharedStore.reloadSurfaces()
     guard let store, snapshot.baby != nil else { return }
+    // A failure here is retried on the next change and mustn't hold up the alarm or reminders.
+    try? DueDateSync.reconcile(snapshot, store: store)
     LiveActivityService.shared.reconcile(snapshot)
     NotificationService.shared.reconcile(snapshot)
     MedicationReminderService.shared.reconcile(snapshot)

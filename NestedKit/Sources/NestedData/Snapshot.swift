@@ -64,6 +64,10 @@ public struct NestedSnapshot: Hashable, Sendable {
   public var sleepPlan: SleepPlan?
   /// The parents' weaning plan, when they have started one.
   public var weaningPlan: WeaningPlan?
+  /// The feed size guide settings, when any have been saved.
+  public var feedingGuide: FeedingGuide?
+  /// Every weigh-in, oldest first.
+  public var weights: [WeightRecord] = []
   /// The last two weeks of doses, newest first.
   public var medicationDoses: [MedicationDose] = []
 
@@ -99,6 +103,31 @@ public struct NestedSnapshot: Hashable, Sendable {
 
   /// Contents for "repeat last bottle".
   public var defaultBottleContents: BottleContents { lastBottle?.contents ?? .formula }
+
+  /// A suggested size for the next bottle, or why there is none.
+  public func feedSuggestion(contents: BottleContents, now: Date, calendar: Calendar = .current) -> FeedSizeResult {
+    guard let feedingGuide else { return .none(.needsSetup) }
+    return FeedSizeGuide.suggest(
+      contents: contents, guide: feedingGuide, birthDate: baby?.birthDate, weights: weights, history: history,
+      isNursing: activeNursing != nil, now: now, calendar: calendar)
+  }
+
+  /// About how much breast milk a feed holds, for the nursing reference.
+  public func averageNursingFeed(now: Date, calendar: Calendar = .current) -> FeedSizeAmount? {
+    guard let feedingGuide else { return nil }
+    return FeedSizeGuide.averageNursingFeed(
+      guide: feedingGuide, birthDate: baby?.birthDate, weights: weights, history: history, now: now,
+      calendar: calendar)
+  }
+
+  /// Usual amount; with no bottles logged, the suggestion; otherwise 90 ml, on the unit's step.
+  public func startingBottleMl(contents: BottleContents, now: Date, calendar: Calendar = .current) -> Double {
+    if let defaultBottleMl { return defaultBottleMl }
+    if case .amount(let amount) = feedSuggestion(contents: contents, now: now, calendar: calendar) {
+      return Volume.roundedMl(amount.ml, unit: unit)
+    }
+    return Volume.roundedMl(90, unit: unit)
+  }
 
   public func flags(now: Date, calendar: Calendar = .current) -> [HealthFlag] {
     guard let baby else { return [] }
@@ -230,6 +259,9 @@ public enum SnapshotBuilder {
     snapshot.myDeviceID = deviceID
     snapshot.sleepPlan = sleepPlan
     snapshot.weaningPlan = try WeaningPlanRow.where { $0.babyID.eq(baby.id) }.fetchOne(db)?.decoded
+    snapshot.feedingGuide = try FeedingGuideRow.find(baby.id).fetchOne(db)?.decoded
+    snapshot.weights = try Weighing.where { $0.babyID.eq(baby.id) }.order { $0.measuredAt.asc() }.fetchAll(db)
+      .map { WeightRecord(at: $0.measuredAt, grams: $0.grams) }
     return snapshot
   }
 }
