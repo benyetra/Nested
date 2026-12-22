@@ -305,7 +305,8 @@ public struct WeaningPlanRow: Identifiable, Hashable, Sendable, Codable {
 
 /// The feed size guide settings: one row per baby, the settings themselves as JSON so they can grow
 /// without a new migration. Unlike the other tables' random ids, `id` is the baby's own id, so two
-/// phones setting up offline converge on one row when they sync.
+/// phones setting up offline converge on one row when they sync. An older app version that saves
+/// the guide drops keys it doesn't know.
 @Table("feedingGuides")
 public struct FeedingGuideRow: Identifiable, Hashable, Sendable, Codable {
   public let id: UUID
@@ -316,8 +317,10 @@ public struct FeedingGuideRow: Identifiable, Hashable, Sendable, Codable {
 
   public var decoded: FeedingGuide? { try? JSONDecoder().decode(FeedingGuide.self, from: Data(guide.utf8)) }
 
-  public static func encode(_ guide: FeedingGuide) -> String {
-    (try? JSONEncoder().encode(guide)).flatMap { String(data: $0, encoding: .utf8) } ?? ""
+  /// Throws instead of returning an empty string, which would replace good settings with an
+  /// unreadable row.
+  public static func encode(_ guide: FeedingGuide) throws -> String {
+    String(decoding: try JSONEncoder().encode(guide), as: UTF8.self)
   }
 }
 

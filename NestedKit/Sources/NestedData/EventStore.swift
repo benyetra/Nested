@@ -781,10 +781,10 @@ public struct LiveEventStore: EventStore {
         guide.pediatricianSetBy = guide.pediatricianMl == nil ? "" : owner()
         guide.pediatricianSetAt = guide.pediatricianMl == nil ? nil : stamp
       }
-      if existing != nil, guide == before { return }
+      if guide == before { return }
 
       let row = FeedingGuideRow(
-        id: baby.id, babyID: baby.id, guide: FeedingGuideRow.encode(guide), updatedBy: owner(), editedAt: stamp)
+        id: baby.id, babyID: baby.id, guide: try FeedingGuideRow.encode(guide), updatedBy: owner(), editedAt: stamp)
       try FeedingGuideRow.upsert { row }.execute(db)
     }
   }

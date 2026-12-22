@@ -47,6 +47,9 @@ struct FeedingGuideStoreTests {
     var seen: FeedingPattern?
     try store.updateFeedingGuide { seen = $0.pattern }
     #expect(seen == .formula)
+    #expect(try rows(store).isEmpty)
+
+    try store.updateFeedingGuide { $0.isSetUp = true }
     #expect(try store.feedingGuide()?.pattern == .formula)
   }
 
@@ -84,6 +87,17 @@ struct FeedingGuideStoreTests {
     clock.advance(minutes: 5)
     try store.updateFeedingGuide { $0.pediatricianMl = 90 }
     #expect(try rows(store).map(\.editedAt) == [t(12)])
+  }
+
+  @Test("Settings that can't be encoded throw and leave the stored row alone")
+  func unencodableGuideIsNotStored() throws {
+    let clock = TestClock(t(12))
+    let (store, _) = try makeBabyStore(clock: clock)
+    try store.updateFeedingGuide { $0.pediatricianMl = 90 }
+    let stored = try rows(store)
+    clock.advance(minutes: 5)
+    #expect(throws: EncodingError.self) { try store.updateFeedingGuide { $0.pediatricianMl = .infinity } }
+    #expect(try rows(store) == stored)
   }
 
   @Test("Settings that can't be decoded are left alone, not replaced with defaults")
