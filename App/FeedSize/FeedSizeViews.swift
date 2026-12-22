@@ -2,17 +2,18 @@ import NestedCore
 import NestedData
 import SwiftUI
 
-/// Under the bottle amount: the suggested size, or why there is none.
+/// Under the bottle amount: the suggested size, or why there is none. The pages it opens are
+/// presented by `feedSizePages`.
 struct FeedSuggestionLine: View {
   let result: FeedSizeResult
-  let contents: BottleContents
   let usualMl: Double?
   let unit: VolumeUnit
   /// Called with the suggestion, rounded to the unit's step.
   let onUse: (Double) -> Void
+  let onWhy: (FeedSizeAmount) -> Void
+  let onSettings: () -> Void
 
   @State private var offerDismissed = DevicePrefs.feedGuideOfferDismissed
-  @State private var showsWhy = false
 
   private let tint = EventKind.bottle.color
 
@@ -46,7 +47,7 @@ struct FeedSuggestionLine: View {
         .accessibilityHint("Fills in this amount")
 
         Button {
-          showsWhy = true
+          onWhy(amount)
         } label: {
           Text("Why?")
             .font(.subheadline)
@@ -65,9 +66,6 @@ struct FeedSuggestionLine: View {
           .monospacedDigit()
       }
     }
-    .sheet(isPresented: $showsWhy) {
-      FeedSizeWhySheet(amount: amount, contents: contents, unit: unit)
-    }
   }
 
   private var offer: some View {
@@ -84,8 +82,8 @@ struct FeedSuggestionLine: View {
   }
 
   @ViewBuilder private var offerButtons: some View {
-    NavigationLink {
-      settings
+    Button {
+      onSettings()
     } label: {
       Text("Set up").frame(minHeight: 44)
     }
@@ -106,8 +104,8 @@ struct FeedSuggestionLine: View {
   @ViewBuilder
   private func reasonLine(_ text: String, opensSettings: Bool) -> some View {
     if opensSettings {
-      NavigationLink {
-        settings
+      Button {
+        onSettings()
       } label: {
         HStack(spacing: 8) {
           Text(text)
@@ -128,9 +126,27 @@ struct FeedSuggestionLine: View {
         .foregroundStyle(.secondary)
     }
   }
+}
 
-  private var settings: some View {
-    FeedSizeSettingsInSheet(contents: contents)
+/// The amount the Why sheet was opened for; it stays put while the live suggestion changes.
+struct FeedSizeWhy: Identifiable {
+  let id = UUID()
+  let amount: FeedSizeAmount
+  let contents: BottleContents
+}
+
+extension View {
+  /// The pages `FeedSuggestionLine` opens. Goes on a view that is always there: saving, or the other
+  /// phone's change, can replace the line, and would close a page the line itself had opened.
+  func feedSizePages(
+    showsSettings: Binding<Bool>, why: Binding<FeedSizeWhy?>, contents: BottleContents, unit: VolumeUnit
+  ) -> some View {
+    navigationDestination(isPresented: showsSettings) {
+      FeedSizeSettingsInSheet(contents: contents)
+    }
+    .sheet(item: why) { why in
+      FeedSizeWhySheet(amount: why.amount, contents: why.contents, unit: unit)
+    }
   }
 }
 

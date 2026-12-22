@@ -17,19 +17,9 @@ struct FeedSizeSettings: View {
 
   init(contents: BottleContents? = nil) {
     self.contents = contents
-    let current = Self.current(SideEffects.shared.snapshot)
+    let current = SideEffects.shared.snapshot.feedingGuideDraft
     _opened = State(initialValue: current)
     _draft = State(initialValue: current)
-  }
-
-  /// The saved settings, or what a new setup starts from.
-  private static func current(_ snapshot: NestedSnapshot) -> FeedingGuide {
-    var guide = snapshot.feedingGuide ?? FeedingGuide()
-    if snapshot.feedingGuide == nil, let baby = snapshot.baby {
-      guide.pattern = FeedingPattern(mode: baby.feedingMode)
-    }
-    guide.dueDate = snapshot.dueDate
-    return guide
   }
 
   var body: some View {
@@ -44,14 +34,14 @@ struct FeedSizeSettings: View {
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
       ToolbarItem(placement: .confirmationAction) {
-        Button("Save") { save() }.disabled(!canSave)
+        Button("Save") { save() }.disabled(!draft.canSaveSetup(opened: opened))
       }
     }
     // Saved on the other phone while this page sits open: pick it up, unless the user is midway
     // through an edit (Save only writes the fields edited here anyway).
     .onChange(of: snapshot.feedingGuide) { _, _ in
       guard draft == opened else { return }
-      load(Self.current(snapshot))
+      load(snapshot.feedingGuideDraft)
     }
   }
 
@@ -94,7 +84,7 @@ struct FeedSizeSettings: View {
   }
 
   @ViewBuilder private var pediatricianFooter: some View {
-    if amountIsBlank {
+    if draft.isPediatricianAmountBlank {
       Text("Set the amount, or remove it, to save.")
     } else if draft.pediatricianMl != nil, draft.pediatricianMl == opened.pediatricianMl {
       Text(FeedSizeText.pediatricianSource(setBy: opened.pediatricianSetBy, at: opened.pediatricianSetAt))
@@ -118,7 +108,7 @@ struct FeedSizeSettings: View {
     Section {
     } footer: {
       VStack(alignment: .leading, spacing: 8) {
-        if let status { Text(status).foregroundStyle(failed ? Color.red : Color.secondary) }
+        if let status { Text(status).foregroundStyle(failed ? Color.orange : Color.secondary) }
         Text(FeedSizeText.disclaimer)
       }
     }
@@ -139,18 +129,14 @@ struct FeedSizeSettings: View {
     Binding(
       get: { draft.dueDate != nil },
       set: { early in
-        // Starts four weeks after the birth, like Settings.
-        let start = snapshot.baby?.birthDate.map { $0.addingTimeInterval(28 * 86_400) } ?? Date()
-        withNestedAnimation { draft.dueDate = early ? start : nil }
+        // The date the page opened with, else four weeks after the birth, like Settings.
+        let fourWeeksOn = snapshot.baby?.birthDate.map { $0.addingTimeInterval(28 * 86_400) }
+        let due = opened.dueDate ?? fourWeeksOn ?? Date()
+        withNestedAnimation { draft.dueDate = early ? due : nil }
       })
   }
 
   // MARK: Logic
-
-  private var amountIsBlank: Bool { draft.pediatricianMl.map { $0 <= 0 } ?? false }
-
-  /// A first setup can be saved as it stands.
-  private var canSave: Bool { (!opened.isSetUp || draft != opened) && !amountIsBlank }
 
   private func load(_ guide: FeedingGuide) {
     opened = guide

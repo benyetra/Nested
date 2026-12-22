@@ -101,6 +101,20 @@ public struct FeedingGuide: Codable, Hashable, Sendable {
 }
 
 extension FeedingGuide {
+  /// What a new setup starts from.
+  public init(mode: FeedingMode) {
+    self.init()
+    pattern = FeedingPattern(mode: mode)
+  }
+
+  /// The setup page has an amount field open with nothing in it.
+  public var isPediatricianAmountBlank: Bool { pediatricianMl.map { $0 <= 0 } ?? false }
+
+  /// Whether the setup page has something to save. A first setup can be saved as it stands.
+  public func canSaveSetup(opened: FeedingGuide) -> Bool {
+    (!opened.isSetUp || self != opened) && !isPediatricianAmountBlank
+  }
+
   /// Whether the setup page asks for a formula type. `bottle` is the bottle the page was opened from.
   public func asksFormulaType(bottle: BottleContents? = nil) -> Bool {
     if pattern != .breastMilk { return true }

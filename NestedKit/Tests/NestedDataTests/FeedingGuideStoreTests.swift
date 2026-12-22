@@ -113,14 +113,16 @@ struct FeedingGuideStoreTests {
     #expect(try rows(store).map(\.guide) == ["not json"])
   }
 
-  @Test("Deleting all data removes the settings and this phone's due date")
+  @Test("Deleting all data removes the settings and what this phone kept about the baby")
   func deletedWithBaby() throws {
     let (store, _) = try makeBabyStore(clock: TestClock(t(12)))
     try store.updateFeedingGuide { $0.isSetUp = true }
     DevicePrefs.dueDate = t(day: 15, 8)
+    DevicePrefs.feedGuideOfferDismissed = true
     try store.deleteAllData()
     #expect(try rows(store).isEmpty)
     #expect(DevicePrefs.dueDate == nil)
+    #expect(!DevicePrefs.feedGuideOfferDismissed)
   }
 
   /// Day 76 for the baby `makeBabyStore` creates.
@@ -184,6 +186,26 @@ struct FeedingGuideStoreTests {
 
     try store.updateFeedingGuide { $0.pattern = .alternating }
     #expect(try starting() == .mixed)
+  }
+
+  @Test("The setup page starts from the feeding mode and this baby's due date, else what's saved")
+  func setupDraft() throws {
+    let clock = TestClock(t(12))
+    let (store, _) = try makeBabyStore(clock: clock, mode: .bottle)
+    func draft() throws -> FeedingGuide { try store.snapshot(now: clock.now).feedingGuideDraft }
+    DevicePrefs.dueDate = t(day: 15, 8)
+    #expect(try draft().pattern == .formula)
+    #expect(try draft().dueDate == t(day: 15, 8))
+    #expect(try !draft().isSetUp)
+    #expect(try rows(store).isEmpty)
+
+    try store.updateFeedingGuide {
+      $0.isSetUp = true
+      $0.pattern = .mixedBottles
+      $0.dueDateRecorded = true
+    }
+    #expect(try draft() == store.feedingGuide())
+    #expect(try draft().dueDate == nil)
   }
 
   @Test("Not now on the offer to set up is remembered on this phone")

@@ -119,6 +119,8 @@ struct BottleSheet: View {
   @State private var offeredMl: Double
   @State private var tracksOffered = false
   @State private var brand: String
+  @State private var showsFeedSizeSettings = false
+  @State private var why: FeedSizeWhy?
   @State private var note = ""
 
   init(snapshot: NestedSnapshot) {
@@ -138,11 +140,11 @@ struct BottleSheet: View {
           .frame(maxWidth: .infinity)
 
         FeedSuggestionLine(
-          result: snapshot.feedSuggestion(contents: contents, now: date), contents: contents,
-          usualMl: snapshot.defaultBottleMl, unit: snapshot.unit
-        ) { suggested in
-          withNestedAnimation { ml = suggested }
-        }
+          result: snapshot.feedSuggestion(contents: contents, now: date),
+          usualMl: snapshot.defaultBottleMl, unit: snapshot.unit,
+          onUse: { suggested in withNestedAnimation { ml = suggested } },
+          onWhy: { amount in why = FeedSizeWhy(amount: amount, contents: contents) },
+          onSettings: { showsFeedSizeSettings = true })
 
         Picker("Contents", selection: $contents) {
           ForEach(BottleContents.allCases, id: \.self) { Text($0.title).tag($0) }
@@ -170,6 +172,8 @@ struct BottleSheet: View {
       }
       .padding()
     }
+    .feedSizePages(
+      showsSettings: $showsFeedSizeSettings, why: $why, contents: contents, unit: snapshot.unit)
     .safeAreaInset(edge: .bottom) {
       PrimaryButton(title: "Log \(Volume.format(ml: ml, unit: snapshot.unit))", systemImage: "checkmark", tint: EventKind.bottle.color) {
         save()

@@ -256,6 +256,7 @@ public struct LiveEventStore: EventStore {
     }
     DevicePrefs.babyID = nil
     DevicePrefs.dueDate = nil
+    DevicePrefs.feedGuideOfferDismissed = false
     onChange(.settingsChanged)
   }
 
@@ -767,12 +768,9 @@ public struct LiveEventStore: EventStore {
       let baby = try requireBaby(db)
       let existing = try FeedingGuideRow.find(baby.id).fetchOne(db)
       // Throws on settings that can't be read, rather than replacing them with defaults.
-      var before = FeedingGuide()
-      if let existing {
-        before = try JSONDecoder().decode(FeedingGuide.self, from: Data(existing.guide.utf8))
-      } else {
-        before.pattern = FeedingPattern(mode: baby.feedingMode)
-      }
+      let before =
+        try existing.map { try JSONDecoder().decode(FeedingGuide.self, from: Data($0.guide.utf8)) }
+        ?? FeedingGuide(mode: baby.feedingMode)
 
       var guide = before
       change(&guide)

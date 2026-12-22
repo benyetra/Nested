@@ -118,6 +118,13 @@ public struct NestedSnapshot: Hashable, Sendable {
     return local
   }
 
+  /// What the setup page opens with: the saved settings, or a new setup, and this baby's due date.
+  public var feedingGuideDraft: FeedingGuide {
+    var guide = feedingGuide ?? baby.map { FeedingGuide(mode: $0.feedingMode) } ?? FeedingGuide()
+    guide.dueDate = dueDate
+    return guide
+  }
+
   /// A suggested size for the next bottle, or why there is none.
   public func feedSuggestion(contents: BottleContents, now: Date, calendar: Calendar = .current) -> FeedSizeResult {
     guard let feedingGuide else { return .none(.needsSetup) }

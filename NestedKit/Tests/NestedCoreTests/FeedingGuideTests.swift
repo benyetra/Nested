@@ -126,6 +126,29 @@ struct FeedingGuideSetupTests {
     #expect(stored == expected)
   }
 
+  @Test("A first setup can be saved as it stands; later only an edit can")
+  func canSave() {
+    var opened = FeedingGuide()
+    #expect(opened.canSaveSetup(opened: opened))
+    opened.isSetUp = true
+    #expect(!opened.canSaveSetup(opened: opened))
+    var edited = opened
+    edited.breastMilkFortified = true
+    #expect(edited.canSaveSetup(opened: opened))
+  }
+
+  @Test("A blank pediatrician's amount can't be saved")
+  func blankAmount() {
+    var guide = FeedingGuide()
+    #expect(!guide.isPediatricianAmountBlank)
+    guide.pediatricianMl = 0
+    #expect(guide.isPediatricianAmountBlank)
+    #expect(!guide.canSaveSetup(opened: FeedingGuide()))
+    guide.pediatricianMl = 90
+    #expect(!guide.isPediatricianAmountBlank)
+    #expect(guide.canSaveSetup(opened: FeedingGuide()))
+  }
+
   @Test("Formula type is asked for unless every bottle is breast milk")
   func asksFormulaType() {
     var guide = FeedingGuide()
