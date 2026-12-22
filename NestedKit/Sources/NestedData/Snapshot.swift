@@ -104,7 +104,7 @@ public struct NestedSnapshot: Hashable, Sendable {
     guard let baby else { return [] }
     return HealthFlagEvaluator.evaluate(
       history: history, birthDate: baby.birthDate, now: now, thresholds: baby.flagThresholds,
-      night: baby.nightWindow, calendar: calendar)
+      night: baby.nightWindow, unit: unit, calendar: calendar)
   }
 
   /// The alarm if one is armed and not handled.

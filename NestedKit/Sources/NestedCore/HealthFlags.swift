@@ -33,6 +33,7 @@ public struct HealthFlag: Hashable, Sendable, Identifiable {
     case fewWetDiapers
     case longGap
     case stoolColor
+    case highFormula
   }
 
   public var kind: Kind
@@ -50,6 +51,7 @@ public enum HealthFlagEvaluator {
     now: Date,
     thresholds: FlagThresholds,
     night: DayWindow = .defaultNight,
+    unit: VolumeUnit = .ml,
     calendar: Calendar = .current
   ) -> [HealthFlag] {
     guard thresholds.enabled else { return [] }
@@ -124,7 +126,43 @@ public enum HealthFlagEvaluator {
         ))
     }
 
+    if let formula = dailyFormulaMl(history: history, now: now, calendar: calendar),
+      formula > FeedSizeGuide.formulaDailyLimitMl
+    {
+      flags.append(
+        HealthFlag(
+          kind: .highFormula,
+          title: "About \(Volume.format(ml: formula, unit: unit)) of formula a day",
+          detail: "More than most babies take. \(HealthFlag.callPediatrician)"
+        ))
+    }
+
     return flags
+  }
+
+  /// Average over the three days before today; nil unless each has a feed and none is the first day
+  /// of logging. Half of a mixed bottle counts as formula.
+  private static func dailyFormulaMl(history: History, now: Date, calendar: Calendar) -> Double? {
+    guard let first = history.feeds.first?.startedAt else { return nil }
+    let today = calendar.startOfDay(for: now)
+    let firstDay = calendar.startOfDay(for: first)
+    var total = 0.0
+    for back in 1...3 {
+      // Where clocks change at midnight, stepping back keeps the hour, so find the day's own start.
+      guard let stepped = calendar.date(byAdding: .day, value: -back, to: today) else { return nil }
+      let day = calendar.startOfDay(for: stepped)
+      let feeds = history.feeds.filter { calendar.startOfDay(for: $0.startedAt) == day }
+      guard day != firstDay, !feeds.isEmpty else { return nil }
+      for feed in feeds {
+        guard case .bottle(let ml, let contents) = feed.kind else { continue }
+        switch contents {
+        case .formula: total += ml
+        case .mixed: total += ml / 2
+        case .breastMilk: break
+        }
+      }
+    }
+    return total / 3
   }
 }
 

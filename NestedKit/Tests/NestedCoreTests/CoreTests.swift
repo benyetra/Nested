@@ -114,6 +114,55 @@ struct HealthFlagTests {
     #expect(flags.first?.kind == .stoolColor)
     #expect(flags.first?.detail == "Worth a call to your pediatrician.")
   }
+
+  /// 8 bottles a day of `ml / 8` on each of the three days before day 20, after a first day of logging.
+  private func highFormulaFlags(
+    _ ml: [Double], contents: BottleContents = .formula,
+    thresholds: FlagThresholds = .default, unit: VolumeUnit = .ml
+  ) -> [HealthFlag] {
+    let first = FeedRecord(startedAt: t(day: 16, 12), kind: .bottle(amountMl: 90, contents: .formula))
+    let feeds = zip([17, 18, 19], ml).flatMap { day, total in
+      total == 0
+        ? []
+        : (0..<8).map {
+          FeedRecord(
+            startedAt: t(day: day, $0 * 3), kind: .bottle(amountMl: total / 8, contents: contents))
+        }
+    }
+    return HealthFlagEvaluator.evaluate(
+      history: History(feeds: [first] + feeds), birthDate: birth, now: t(day: 20, 0, 30),
+      thresholds: thresholds, unit: unit, calendar: utc
+    ).filter { $0.kind == .highFormula }
+  }
+
+  @Test("More than 960 ml of formula a day over three full days")
+  func highFormula() {
+    let flags = highFormulaFlags([1000, 1000, 1000])
+    #expect(flags.map(\.title) == ["About 1000 ml of formula a day"])
+    #expect(flags.first?.detail == "More than most babies take. \(HealthFlag.callPediatrician)")
+    #expect(
+      highFormulaFlags([1000, 1000, 1000], unit: .oz).first?.title
+        == "About 33.75 oz of formula a day")
+    #expect(highFormulaFlags([960, 960, 960]).isEmpty)
+    #expect(highFormulaFlags([0, 1500, 1500]).isEmpty)
+    #expect(highFormulaFlags([1000, 1000, 1000], contents: .breastMilk).isEmpty)
+    #expect(highFormulaFlags([1000, 1000, 1000], contents: .mixed).isEmpty)
+    #expect(!highFormulaFlags([2000, 2000, 2000], contents: .mixed).isEmpty)
+    var disabled = FlagThresholds.default
+    disabled.enabled = false
+    #expect(highFormulaFlags([1000, 1000, 1000], thresholds: disabled).isEmpty)
+  }
+
+  @Test("The first day of logging doesn't count towards the formula average")
+  func highFormulaFirstDay() {
+    let feeds = [17, 18, 19].flatMap { day in
+      (0..<8).map { bottle(t(day: day, $0 * 3), 125) }
+    }
+    let flags = HealthFlagEvaluator.evaluate(
+      history: History(feeds: feeds), birthDate: birth, now: t(day: 20, 0, 30),
+      thresholds: .default, calendar: utc)
+    #expect(!flags.map(\.kind).contains(.highFormula))
+  }
 }
 
 @Suite("Night feed alarm rules")

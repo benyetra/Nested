@@ -1,0 +1,113 @@
+import Foundation
+
+/// The feed size guide's fixed copy and formatting. Views only show what's here.
+public enum FeedSizeText {
+  public static let disclaimer = "General guidance, not medical advice."
+
+  public static let cues = [
+    "Hungry: rooting, hands to mouth, licking lips. Crying comes late.",
+    "Full: turning away, slowing down, easily distracted. It's fine to leave some.",
+    "Smacking lips after an empty bottle? Offer a little more.",
+  ]
+
+  /// "4.75 oz"
+  public static func amount(_ a: FeedSizeAmount, unit: VolumeUnit) -> String {
+    Volume.format(ml: a.ml, unit: unit)
+  }
+
+  /// "range 4–5.25"; nil when the amount has none.
+  public static func range(_ a: FeedSizeAmount, unit: VolumeUnit) -> String? {
+    a.range.map { "range \(number($0.lowerBound, unit))–\(number($0.upperBound, unit))" }
+  }
+
+  /// The VoiceOver form of the amount and range.
+  public static func spoken(_ a: FeedSizeAmount, unit: VolumeUnit) -> String {
+    let value = Volume.displayValue(ml: a.ml, unit: unit)
+    var text = "Suggested \(unit == .ml ? Volume.spoken(ml: a.ml, unit: unit) : spokenOunces(value))"
+    if let range = a.range {
+      let ends = [range.lowerBound, range.upperBound].map { ml in
+        unit == .ml ? number(ml, unit) : spokenNumber(Volume.displayValue(ml: ml, unit: unit))
+      }
+      text += ", range \(ends[0]) to \(ends[1])"
+    }
+    return text
+  }
+
+  /// What the amount was worked out from, one line each.
+  public static func reasons(
+    _ a: FeedSizeAmount, contents: BottleContents, unit: VolumeUnit, calendar: Calendar = .current
+  ) -> [String] {
+    var lines: [String] = []
+    let weight = a.weightGrams.map { WeightFormat.format(grams: $0, unit: unit) }
+    switch a.basis {
+    case .pediatrician(let setBy, let at):
+      var line = "Your pediatrician's amount"
+      if !setBy.isEmpty || at != nil { line += ", added" }
+      if !setBy.isEmpty { line += " by \(setBy)" }
+      if let at { line += " on \(day(at, calendar))" }
+      lines.append(line)
+    case .firstWeek:
+      lines.append("In the first week, the amount goes by age alone")
+    case .weighed(let on):
+      if let weight { lines.append("About \(weight) today, from the weigh-in on \(day(on, calendar))") }
+    case .typicalWeight:
+      if let weight { lines.append("About \(weight), typical for this age, not measured") }
+      lines.append("Add a weigh-in for a better number")
+    }
+    if let feeds = a.feedsPerDay { lines.append("\(feeds) feeds a day") }
+    if let daily = a.dailyMl {
+      lines.append("\(contents.title): about \(Volume.format(ml: daily, unit: unit)) a day")
+    }
+    return lines
+  }
+
+  /// Why there's no number.
+  public static func none(_ reason: FeedSizeResult.Reason) -> String {
+    switch reason {
+    case .needsSetup: "Set up the feed size guide to see a suggested amount."
+    case .topUp: "Top-up after nursing. Start small and follow the baby's cues."
+    case .needsBirthDate: "Add a birth date in Settings to see a suggested amount."
+    case .overSixMonths:
+      "The guide covers the first 6 months. Ask your pediatrician about amounts with solids."
+    case .bornEarly: "For a baby born early, add the amount your pediatrician gave you."
+    case .slowGain:
+      "Weigh-ins show slow gain. Ask your pediatrician how much to offer, then add that amount."
+    case .specializedMilk: "For this milk, add the amount your pediatrician gave you."
+    case .needsFormulaType: "Choose a formula type to see a suggested amount."
+    }
+  }
+
+  // MARK: - Formatting
+
+  private static func number(_ ml: Double, _ unit: VolumeUnit) -> String {
+    Volume.formatNumber(Volume.displayValue(ml: ml, unit: unit))
+  }
+
+  /// "4 and three quarter", "a half", "5". `value` is already on a quarter step.
+  private static func spokenNumber(_ value: Double) -> String {
+    let whole = Int(value)
+    let quarters = Int(((value - Double(whole)) * 4).rounded())
+    let fraction = ["", "a quarter", "a half", "three quarter"][quarters]
+    if fraction.isEmpty { return String(whole) }
+    if whole > 0 { return "\(whole) and \(fraction)" }
+    return quarters == 3 ? "three quarters" : fraction
+  }
+
+  private static func spokenOunces(_ value: Double) -> String {
+    switch value {
+    case 0.25: "a quarter ounce"
+    case 0.5: "half an ounce"
+    case 0.75: "three quarters of an ounce"
+    case 1: "1 ounce"
+    default: "\(spokenNumber(value)) ounces"
+    }
+  }
+
+  /// "Nov 3", in the calendar's time zone.
+  private static func day(_ date: Date, _ calendar: Calendar) -> String {
+    date.formatted(
+      Date.FormatStyle(
+        locale: Locale(identifier: "en_US"), calendar: calendar, timeZone: calendar.timeZone
+      ).month(.abbreviated).day())
+  }
+}
