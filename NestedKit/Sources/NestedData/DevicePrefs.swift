@@ -45,7 +45,7 @@ public struct DevicePrefs: Sendable {
   }
 
   /// Original due date of a baby born early. This is a local copy for screens that adjust for age;
-  /// the shared one is in the feed size guide settings, and `DueDateSync` keeps the two in step.
+  /// the shared one is in the feed size guide settings, and `DueDateSync` copies it here.
   public static var dueDate: Date? {
     get { defaults.object(forKey: Key.dueDate) as? Date }
     set { defaults.set(newValue, forKey: Key.dueDate) }

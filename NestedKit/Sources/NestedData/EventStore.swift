@@ -255,6 +255,7 @@ public struct LiveEventStore: EventStore {
       try Baby.find(baby.id).delete().execute(db)
     }
     DevicePrefs.babyID = nil
+    DevicePrefs.dueDate = nil
     onChange(.settingsChanged)
   }
 

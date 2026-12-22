@@ -104,6 +104,14 @@ public struct NestedSnapshot: Hashable, Sendable {
   /// Contents for "repeat last bottle".
   public var defaultBottleContents: BottleContents { lastBottle?.contents ?? .formula }
 
+  /// This baby's due date: the recorded one, which may be none, else this phone's copy if it could
+  /// be theirs.
+  public var dueDate: Date? {
+    if let feedingGuide, feedingGuide.dueDateRecorded { return feedingGuide.dueDate }
+    guard let local = DevicePrefs.dueDate, DueDate.isPlausible(local, birthDate: baby?.birthDate) else { return nil }
+    return local
+  }
+
   /// A suggested size for the next bottle, or why there is none.
   public func feedSuggestion(contents: BottleContents, now: Date, calendar: Calendar = .current) -> FeedSizeResult {
     guard let feedingGuide else { return .none(.needsSetup) }
@@ -261,7 +269,7 @@ public enum SnapshotBuilder {
     snapshot.weaningPlan = try WeaningPlanRow.where { $0.babyID.eq(baby.id) }.fetchOne(db)?.decoded
     snapshot.feedingGuide = try FeedingGuideRow.find(baby.id).fetchOne(db)?.decoded
     snapshot.weights = try Weighing.where { $0.babyID.eq(baby.id) }.order { $0.measuredAt.asc() }.fetchAll(db)
-      .map { WeightRecord(at: $0.measuredAt, grams: $0.grams) }
+      .map(\.record)
     return snapshot
   }
 }

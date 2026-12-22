@@ -22,12 +22,6 @@ struct SettingsView: View {
   @State private var isSharing = false
   @State private var partnerToRemove: Partner?
 
-  /// The shared date once one is recorded, so the partner's shows up; until then, this phone's.
-  private var dueDate: Date? {
-    if let guide = snapshot.feedingGuide, guide.dueDateRecorded { return guide.dueDate }
-    return DevicePrefs.dueDate
-  }
-
   var body: some View {
     NavigationStack {
       if let baby = snapshot.baby {
@@ -63,7 +57,7 @@ struct SettingsView: View {
           "Birth date",
           selection: Binding(get: { baby.birthDate ?? Date() }, set: { date in save(baby) { $0.birthDate = date } }),
           in: ...Date(), displayedComponents: .date)
-        if let due = dueDate {
+        if let due = snapshot.dueDate {
           DatePicker("Due date", selection: Binding(get: { due }, set: { saveDueDate($0) }),
             displayedComponents: .date)
           Button("Born on time", role: .destructive) { saveDueDate(nil) }

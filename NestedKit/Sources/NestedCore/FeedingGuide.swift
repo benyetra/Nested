@@ -99,3 +99,17 @@ public struct FeedingGuide: Codable, Hashable, Sendable {
     dueDate = try c.decodeIfPresent(Date.self, forKey: .dueDate)
   }
 }
+
+public enum DueDate {
+  public static let plausibleDays = 120
+
+  /// Whether `due` could belong to a baby born on `birthDate`, rather than to an earlier baby.
+  public static func isPlausible(_ due: Date, birthDate: Date?, calendar: Calendar = .current) -> Bool {
+    guard let birthDate else { return false }
+    // Signed, unlike `AgeMath.days`, so a date well before the birth counts too.
+    let days = calendar.dateComponents(
+      [.day], from: calendar.startOfDay(for: birthDate), to: calendar.startOfDay(for: due)
+    ).day ?? 0
+    return abs(days) <= plausibleDays
+  }
+}

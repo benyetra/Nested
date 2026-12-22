@@ -113,12 +113,14 @@ struct FeedingGuideStoreTests {
     #expect(try rows(store).map(\.guide) == ["not json"])
   }
 
-  @Test("Deleting all data removes the settings")
+  @Test("Deleting all data removes the settings and this phone's due date")
   func deletedWithBaby() throws {
     let (store, _) = try makeBabyStore(clock: TestClock(t(12)))
     try store.updateFeedingGuide { $0.isSetUp = true }
+    DevicePrefs.dueDate = t(day: 15, 8)
     try store.deleteAllData()
     #expect(try rows(store).isEmpty)
+    #expect(DevicePrefs.dueDate == nil)
   }
 
   /// Day 76 for the baby `makeBabyStore` creates.
@@ -166,19 +168,14 @@ struct FeedingGuideStoreTests {
     #expect(try starting() == 120)
   }
 
-  @Test("A due date kept on this phone moves to the shared settings, once")
-  func dueDateMovesToSharedRow() throws {
+  @Test("A date only this phone has is never written in the background")
+  func localDueDateIsNotWritten() throws {
     let clock = TestClock(t(12))
     let (store, _) = try makeBabyStore(clock: clock)
     DevicePrefs.dueDate = t(day: 15, 8)
-    try DueDateSync.reconcile(try store.snapshot(now: clock.now), store: store)
-    let guide = try #require(try store.feedingGuide())
-    #expect(guide.dueDate == t(day: 15, 8))
-    #expect(guide.dueDateRecorded)
-
-    clock.advance(minutes: 5)
-    try DueDateSync.reconcile(try store.snapshot(now: clock.now), store: store)
-    #expect(try rows(store).map(\.editedAt) == [t(12)])
+    DueDateSync.reconcile(try store.snapshot(now: clock.now))
+    #expect(try rows(store).isEmpty)
+    #expect(DevicePrefs.dueDate == t(day: 15, 8))
   }
 
   @Test("A recorded due date replaces this phone's copy, including born on time")
@@ -190,35 +187,37 @@ struct FeedingGuideStoreTests {
       $0.dueDateRecorded = true
     }
     DevicePrefs.dueDate = t(day: 15, 8)
-    try DueDateSync.reconcile(try store.snapshot(now: clock.now), store: store)
+    DueDateSync.reconcile(try store.snapshot(now: clock.now))
     #expect(DevicePrefs.dueDate == t(day: 22, 8))
     #expect(try store.feedingGuide()?.dueDate == t(day: 22, 8))
 
     try store.updateFeedingGuide { $0.dueDate = nil }
-    try DueDateSync.reconcile(try store.snapshot(now: clock.now), store: store)
+    DueDateSync.reconcile(try store.snapshot(now: clock.now))
     #expect(DevicePrefs.dueDate == nil)
   }
 
-  @Test("A snapshot read before the partner's date arrived doesn't overwrite it")
-  func staleSnapshotKeepsSharedDueDate() throws {
+  @Test("This baby's due date is the recorded one, else this phone's if it could be theirs")
+  func snapshotDueDate() throws {
     let clock = TestClock(t(12))
     let (store, _) = try makeBabyStore(clock: clock)
+    func dueDate() throws -> Date? { try store.snapshot(now: clock.now).dueDate }
+    #expect(try dueDate() == nil)
+
     DevicePrefs.dueDate = t(day: 15, 8)
-    let stale = try store.snapshot(now: clock.now)
+    #expect(try dueDate() == t(day: 15, 8))
+
+    // Left over from an earlier baby.
+    DevicePrefs.dueDate = t(day: 15, 8).addingTimeInterval(-400 * 86_400)
+    #expect(try dueDate() == nil)
+
+    DevicePrefs.dueDate = t(day: 15, 8)
     try store.updateFeedingGuide {
       $0.dueDate = t(day: 22, 8)
       $0.dueDateRecorded = true
     }
-    try DueDateSync.reconcile(stale, store: store)
-    #expect(try store.feedingGuide()?.dueDate == t(day: 22, 8))
-  }
+    #expect(try dueDate() == t(day: 22, 8))
 
-  @Test("With no due date on either side, nothing is written")
-  func noLocalDateWritesNothing() throws {
-    let clock = TestClock(t(12))
-    let (store, _) = try makeBabyStore(clock: clock)
-    try DueDateSync.reconcile(try store.snapshot(now: clock.now), store: store)
-    #expect(try rows(store).isEmpty)
-    #expect(DevicePrefs.dueDate == nil)
+    try store.updateFeedingGuide { $0.dueDate = nil }
+    #expect(try dueDate() == nil)
   }
 }

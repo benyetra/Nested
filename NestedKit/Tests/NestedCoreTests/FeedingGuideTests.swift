@@ -42,3 +42,20 @@ func unsetFormulaType(json: String) throws {
   g.dueDate = Date(timeIntervalSince1970: 2_000)
   #expect(try JSONDecoder().decode(FeedingGuide.self, from: JSONEncoder().encode(g)) == g)
 }
+
+@Test("A due date is plausible within 120 days of birth, either side")
+func plausibleDueDate() {
+  var utc = Calendar(identifier: .gregorian)
+  utc.timeZone = TimeZone(identifier: "UTC")!
+  let birth = Date(timeIntervalSince1970: 1_700_000_000)
+  func plausible(_ days: Double) -> Bool {
+    DueDate.isPlausible(birth.addingTimeInterval(days * 86_400), birthDate: birth, calendar: utc)
+  }
+  #expect(plausible(0))
+  #expect(plausible(120))
+  #expect(!plausible(121))
+  #expect(plausible(-120))
+  #expect(!plausible(-121))
+  #expect(!plausible(-400))
+  #expect(!DueDate.isPlausible(birth, birthDate: nil, calendar: utc))
+}
