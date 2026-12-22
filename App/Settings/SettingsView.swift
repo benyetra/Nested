@@ -21,6 +21,7 @@ struct SettingsView: View {
   @State private var confirmingDeleteAll = false
   @State private var isSharing = false
   @State private var partnerToRemove: Partner?
+  @State private var addingDueDate = false
 
   var body: some View {
     NavigationStack {
@@ -47,7 +48,7 @@ struct SettingsView: View {
           }
         }
       }
-      Section("Baby") {
+      Section {
         HStack(spacing: 14) {
           AvatarEditor(subject: Avatar.babySubject, name: baby.name, size: 64, tint: EventKind.bottle.color)
           TextField("Name", text: bind(baby, \.name))
@@ -57,17 +58,15 @@ struct SettingsView: View {
           "Birth date",
           selection: Binding(get: { baby.birthDate ?? Date() }, set: { date in save(baby) { $0.birthDate = date } }),
           in: ...Date(), displayedComponents: .date)
-        if let due = snapshot.dueDate {
-          DatePicker("Due date", selection: Binding(get: { due }, set: { saveDueDate($0) }),
-            displayedComponents: .date)
-          Button("Born on time", role: .destructive) { saveDueDate(nil) }
-        } else {
-          Button("Born early? Add the due date") {
-            saveDueDate(baby.birthDate.map { $0.addingTimeInterval(28 * 86_400) } ?? Date())
-          }
-        }
+        dueDateRows(baby)
         Picker("Feeding", selection: bind(baby, \.feedingMode)) {
           ForEach(FeedingMode.allCases, id: \.self) { Text($0.title).tag($0) }
+        }
+      } header: {
+        Text("Baby")
+      } footer: {
+        if addingDueDate, snapshot.dueDate == nil {
+          Text("Pick the due date to save it. This starts on the birth date.")
         }
       }
 
@@ -474,6 +473,34 @@ struct SettingsView: View {
       try model.store.updateBaby(updated)
       return nil
     }
+  }
+
+  /// One picker for adding and changing, so it stays open when the first pick is saved. A new date
+  /// starts on the birth date and is saved only once a later day is picked.
+  @ViewBuilder private func dueDateRows(_ baby: Baby) -> some View {
+    let known = snapshot.dueDate
+    if known != nil || addingDueDate {
+      DatePicker("Due date", selection: dueDate(baby), displayedComponents: .date)
+      if known != nil {
+        Button("Born on time", role: .destructive) {
+          addingDueDate = false
+          saveDueDate(nil)
+        }
+      } else {
+        Button("Cancel") { addingDueDate = false }
+      }
+    } else {
+      Button("Born early? Add the due date") { addingDueDate = true }
+    }
+  }
+
+  private func dueDate(_ baby: Baby) -> Binding<Date> {
+    Binding(
+      get: { snapshot.dueDate ?? baby.birthDate ?? Date() },
+      set: { picked in
+        guard DueDate.isPicked(picked, birthDate: baby.birthDate) else { return }
+        saveDueDate(picked)
+      })
   }
 
   /// The shared settings first, then this phone's copy, only if that worked.

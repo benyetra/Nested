@@ -99,6 +99,26 @@ struct FeedingGuideSetupTests {
     #expect(guide.dueDateRecorded && guide.dueDate == due)
   }
 
+  @Test("Saying yes isn't an answer until a day after the birth is picked")
+  func pickedDueDate() {
+    let calendar = Calendar(identifier: .gregorian)
+    let birth = due.addingTimeInterval(-30 * 86_400)
+    var guide = FeedingGuide()
+    guide.answerBornEarly(due: nil)
+    guide.pickDueDate(nil, birthDate: birth, calendar: calendar)
+    #expect(guide.isBornEarly == nil && !guide.canSaveSetup(opened: FeedingGuide()))
+    // The picker starts on the birth date, so that day means nothing was picked.
+    guide.pickDueDate(birth, birthDate: birth, calendar: calendar)
+    #expect(guide.isBornEarly == nil && !guide.canSaveSetup(opened: FeedingGuide()))
+    guide.pickDueDate(due, birthDate: birth, calendar: calendar)
+    #expect(guide.dueDate == due && guide.canSaveSetup(opened: FeedingGuide()))
+    guide.pickDueDate(birth.addingTimeInterval(-86_400), birthDate: birth, calendar: calendar)
+    #expect(guide.isBornEarly == nil)
+    // With no birth date to compare, any day picked counts.
+    guide.pickDueDate(birth, birthDate: nil, calendar: calendar)
+    #expect(guide.dueDate == birth)
+  }
+
   @Test("Saving never records an unanswered question as born on time")
   func unansweredIsNotRecorded() {
     var stored = FeedingGuide()

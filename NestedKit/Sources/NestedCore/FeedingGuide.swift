@@ -123,6 +123,17 @@ extension FeedingGuide {
     dueDateRecorded = true
   }
 
+  /// A parent said yes and is choosing the date. Until it's a day after the birth, the question goes
+  /// back to unanswered, so a date nobody picked is never saved.
+  public mutating func pickDueDate(_ picked: Date?, birthDate: Date?, calendar: Calendar = .current) {
+    if let picked, DueDate.isPicked(picked, birthDate: birthDate, calendar: calendar) {
+      answerBornEarly(due: picked)
+    } else {
+      dueDate = nil
+      dueDateRecorded = false
+    }
+  }
+
   /// Whether the setup page has something to save. Once "born early" is answered, a first setup can
   /// be saved as it stands.
   public func canSaveSetup(opened: FeedingGuide) -> Bool {
@@ -172,6 +183,12 @@ public struct BottleSheetEdits: Hashable, Sendable {
 
 public enum DueDate {
   public static let plausibleDays = 120
+
+  /// Whether a parent has moved a due date picker off the birth date it starts on, to a later day.
+  public static func isPicked(_ due: Date, birthDate: Date?, calendar: Calendar = .current) -> Bool {
+    guard let birthDate else { return true }
+    return calendar.startOfDay(for: due) > calendar.startOfDay(for: birthDate)
+  }
 
   /// Whether `due` could belong to a baby born on `birthDate`, rather than to an earlier baby.
   public static func isPlausible(_ due: Date, birthDate: Date?, calendar: Calendar = .current) -> Bool {

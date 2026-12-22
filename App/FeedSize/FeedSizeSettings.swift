@@ -10,6 +10,8 @@ struct FeedSizeSettings: View {
   /// The settings as last loaded or saved.
   @State private var opened: FeedingGuide
   @State private var draft: FeedingGuide
+  /// "Yes" was chosen; the question stays unanswered until a date is picked.
+  @State private var choosingDueDate = false
   @State private var status: String?
   @State private var failed = false
 
@@ -96,14 +98,12 @@ struct FeedSizeSettings: View {
   private var birthSection: some View {
     Section {
       Picker("Born before the due date?", selection: bornEarly) {
-        if draft.isBornEarly == nil { Text("Choose").tag(Bool?.none) }
+        if bornEarly.wrappedValue == nil { Text("Choose").tag(Bool?.none) }
         Text("Yes").tag(Bool?.some(true))
         Text("No").tag(Bool?.some(false))
       }
-      if let due = draft.dueDate {
-        DatePicker(
-          "Due date", selection: Binding(get: { due }, set: { draft.dueDate = $0 }),
-          displayedComponents: .date)
+      if bornEarly.wrappedValue == true {
+        DatePicker("Due date", selection: dueDate, displayedComponents: .date)
       }
     } header: {
       Text("Birth")
@@ -114,7 +114,9 @@ struct FeedSizeSettings: View {
 
   /// Until an answer is saved, this phone can't tell whether the other one has a due date.
   @ViewBuilder private var birthFooter: some View {
-    if draft.isBornEarly == nil {
+    if choosingDueDate, draft.isBornEarly == nil {
+      Text("Pick the due date to save. This starts on the birth date.")
+    } else if draft.isBornEarly == nil {
       Text("Answer this to save. If the due date is saved on the other phone, choose Yes and enter it here.")
     } else if opened.isBornEarly == nil, draft.isBornEarly == false {
       Text("If the due date is saved on the other phone, choose Yes and enter it here.")
@@ -145,13 +147,31 @@ struct FeedSizeSettings: View {
   /// nil while the question is unanswered.
   private var bornEarly: Binding<Bool?> {
     Binding(
-      get: { draft.isBornEarly },
+      get: { draft.isBornEarly ?? (choosingDueDate ? true : nil) },
       set: { early in
-        guard let early, early != draft.isBornEarly else { return }
-        // The date the page opened with, else four weeks after the birth, like Settings.
-        let fourWeeksOn = snapshot.baby?.birthDate.map { $0.addingTimeInterval(28 * 86_400) }
-        let due = opened.dueDate ?? fourWeeksOn ?? Date()
-        withNestedAnimation { draft.answerBornEarly(due: early ? due : nil) }
+        guard let early, early != bornEarly.wrappedValue else { return }
+        withNestedAnimation {
+          choosingDueDate = early
+          if !early {
+            draft.answerBornEarly(due: nil)
+          } else if let known = opened.dueDate {
+            draft.answerBornEarly(due: known)
+          } else {
+            draft.pickDueDate(nil, birthDate: birthDate)
+          }
+        }
+      })
+  }
+
+  private var birthDate: Date? { snapshot.baby?.birthDate }
+
+  /// Starts on the birth date, so it never looks like a due date somebody chose.
+  private var dueDate: Binding<Date> {
+    Binding(
+      get: { draft.dueDate ?? birthDate ?? Date() },
+      set: { picked in
+        choosingDueDate = true
+        draft.pickDueDate(picked, birthDate: birthDate)
       })
   }
 
@@ -160,6 +180,7 @@ struct FeedSizeSettings: View {
   private func load(_ guide: FeedingGuide) {
     opened = guide
     draft = guide
+    choosingDueDate = false
   }
 
   private func save() {
