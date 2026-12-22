@@ -65,6 +65,7 @@ final class SideEffects {
       nursingStart: snapshot.activeNursing?.session.startedAt, sleepStart: snapshot.activeSleep?.startedAt)
     SharedStore.reloadSurfaces()
     guard let store, snapshot.baby != nil else { return }
+    DueDateSync.reconcile(snapshot)
     LiveActivityService.shared.reconcile(snapshot)
     NotificationService.shared.reconcile(snapshot)
     MedicationReminderService.shared.reconcile(snapshot)

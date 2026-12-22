@@ -74,6 +74,7 @@ public enum NestedDatabase {
         Weighing.self,
         SleepPlanRow.self,
         WeaningPlanRow.self,
+        FeedingGuideRow.self,
         containerIdentifier: containerIdentifier,
         startImmediately: startImmediately,
         delegate: delegate

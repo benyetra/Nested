@@ -60,13 +60,13 @@ struct LogBottleIntent: NestedWriteIntent {
     let store = try SharedStore.store
     let snapshot = try store.snapshot(now: Date())
     let displayUnit = snapshot.unit
+    let chosen = contents?.contents ?? snapshot.defaultBottleContents
     let ml: Double
     if let amount {
       ml = Volume.ml(from: amount, unit: unit?.unit ?? displayUnit)
     } else {
-      ml = snapshot.defaultBottleMl ?? Volume.roundedMl(90, unit: displayUnit)
+      ml = snapshot.startingBottleMl(contents: chosen, now: Date())
     }
-    let chosen = contents?.contents ?? snapshot.defaultBottleContents
     try store.logBottle(
       amountMl: ml, contents: chosen, offeredMl: nil, formulaBrand: snapshot.baby?.formulaBrand,
       at: Date(), note: "", endSleep: true)

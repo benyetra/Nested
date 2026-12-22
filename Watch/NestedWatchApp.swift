@@ -74,8 +74,8 @@ struct WatchRootView: View {
         Grid(horizontalSpacing: 6, verticalSpacing: 6) {
           GridRow {
             bigButton("Bottle", "waterbottle.fill", .bottle) {
-              let ml = snapshot.defaultBottleMl ?? 90
               let contents = snapshot.defaultBottleContents
+              let ml = snapshot.startingBottleMl(contents: contents, now: Date())
               return try $0.logBottle(
                 amountMl: ml, contents: contents, offeredMl: nil, formulaBrand: snapshot.baby?.formulaBrand,
                 at: Date(), note: "", endSleep: true)

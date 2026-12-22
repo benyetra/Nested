@@ -64,6 +64,10 @@ public struct NestedSnapshot: Hashable, Sendable {
   public var sleepPlan: SleepPlan?
   /// The parents' weaning plan, when they have started one.
   public var weaningPlan: WeaningPlan?
+  /// The feed size guide settings, when any have been saved.
+  public var feedingGuide: FeedingGuide?
+  /// Every weigh-in, oldest first.
+  public var weights: [WeightRecord] = []
   /// The last two weeks of doses, newest first.
   public var medicationDoses: [MedicationDose] = []
 
@@ -97,14 +101,134 @@ public struct NestedSnapshot: Hashable, Sendable {
     return baby.nightWindow.contains(generatedAt)
   }
 
-  /// Contents for "repeat last bottle".
-  public var defaultBottleContents: BottleContents { lastBottle?.contents ?? .formula }
+  /// What the setup says bottles hold; nil before setup or when it changes from bottle to bottle.
+  private var setupBottleContents: BottleContents? {
+    guard let feedingGuide, feedingGuide.isSetUp else { return nil }
+    return feedingGuide.pattern.defaultContents
+  }
+
+  /// Contents for one-tap logging, which repeats the last bottle. The first one ever goes by the setup.
+  public var defaultBottleContents: BottleContents { lastBottle?.contents ?? setupBottleContents ?? .formula }
+
+  /// Contents the bottle sheet starts on: what the setup says bottles hold, else the last bottle's.
+  public var startingBottleContents: BottleContents { setupBottleContents ?? defaultBottleContents }
+
+  /// This baby's due date: the recorded one, which may be none, else this phone's copy if it could
+  /// be theirs.
+  public var dueDate: Date? {
+    if let feedingGuide, feedingGuide.dueDateRecorded { return feedingGuide.dueDate }
+    guard let local = DevicePrefs.dueDate, DueDate.isPlausible(local, birthDate: baby?.birthDate) else { return nil }
+    return local
+  }
+
+  /// What the setup page opens with: the saved settings, or a new setup, and this baby's due date.
+  public var feedingGuideDraft: FeedingGuide {
+    var guide = feedingGuide ?? baby.map { FeedingGuide(mode: $0.feedingMode) } ?? FeedingGuide()
+    guide.dueDate = dueDate
+    return guide
+  }
+
+  /// A suggested size for the next bottle, or why there is none.
+  public func feedSuggestion(contents: BottleContents, now: Date, calendar: Calendar = .current) -> FeedSizeResult {
+    guard let feedingGuide else { return .none(.needsSetup) }
+    return FeedSizeGuide.suggest(
+      contents: contents, guide: feedingGuide, birthDate: baby?.birthDate, weights: weights, history: history,
+      isNursing: activeNursing != nil, now: now, calendar: calendar)
+  }
+
+  /// About how much breast milk a feed holds, for the nursing reference.
+  public func averageNursingFeed(now: Date, calendar: Calendar = .current) -> FeedSizeAmount? {
+    guard let feedingGuide else { return nil }
+    return FeedSizeGuide.averageNursingFeed(
+      guide: feedingGuide, birthDate: baby?.birthDate, weights: weights, history: history, now: now,
+      calendar: calendar)
+  }
+
+  /// The size for a bottle planned for later today, whatever the last feed was; nil when there's no number.
+  public func plannedBottleAmount(now: Date, calendar: Calendar = .current) -> FeedSizeAmount? {
+    guard let feedingGuide else { return nil }
+    let result = FeedSizeGuide.suggest(
+      contents: startingBottleContents, guide: feedingGuide, birthDate: baby?.birthDate, weights: weights,
+      history: history, isNursing: false, now: now, calendar: calendar, checksTopUp: false)
+    if case .amount(let amount) = result { return amount }
+    return nil
+  }
+
+  /// The lines on the nursing sheet; none until the guide is set up, or for a bottle-fed baby with no
+  /// nursing feed logged.
+  public func nursingReference(now: Date, calendar: Calendar = .current) -> [String] {
+    guard let feedingGuide, feedingGuide.isSetUp else { return [] }
+    switch feedingGuide.pattern {
+    case .breastMilk, .alternating: break
+    case .formula, .mixedBottles:
+      guard history.feeds.contains(where: \.isNursing) else { return [] }
+    }
+
+    let today = RollingTotals.compute(history: history, since: calendar.startOfDay(for: now), now: now)
+    let hasFlags =
+      hasIntakeFlag(now: now, calendar: calendar)
+      || hasSlowGain(feedingGuide, now: now, calendar: calendar)
+    return FeedSizeText.nursing(
+      average: averageNursingFeed(now: now, calendar: calendar), feeds: today.feeds, wet: today.wet,
+      gainingWell: isGainingWell(feedingGuide, now: now, calendar: calendar),
+      hasFlags: hasFlags, unit: unit)
+  }
+
+  /// Few feeds or few wet diapers. Feeds aren't few here if they're as many as usual for the age, even
+  /// when the parent's limit, which starts at a newborn's 8, is higher.
+  private func hasIntakeFlag(now: Date, calendar: Calendar) -> Bool {
+    guard let baby else { return false }
+    var thresholds = baby.flagThresholds
+    if let birthDate = baby.birthDate {
+      let ageDays = AgeMath.days(from: birthDate, to: now, calendar: calendar)
+      let usual = FeedSizeGuide.defaultFeedsPerDay(ageDays: ageDays)
+      thresholds.minFeedsPer24h = min(thresholds.minFeedsPer24h, usual)
+    }
+    return flags(baby: baby, thresholds: thresholds, now: now, calendar: calendar).contains {
+      $0.kind == .fewFeeds || $0.kind == .fewWetDiapers
+    }
+  }
+
+  private func isGainingWell(_ guide: FeedingGuide, now: Date, calendar: Calendar) -> Bool {
+    guard let birthDate = baby?.birthDate else { return false }
+    return FeedSizeGuide.isGainingWell(
+      birthDate: birthDate, dueDate: guide.dueDate, weights: weights, now: now, calendar: calendar)
+  }
+
+  private func hasSlowGain(_ guide: FeedingGuide, now: Date, calendar: Calendar) -> Bool {
+    // The pediatrician's amount is given before gain is looked at, so leave it out to ask.
+    var guide = guide
+    guide.pediatricianMl = nil
+    let result = FeedSizeGuide.suggest(
+      contents: .breastMilk, guide: guide, birthDate: baby?.birthDate, weights: weights, history: history,
+      isNursing: false, now: now, calendar: calendar, checksTopUp: false)
+    return result == .none(.slowGain)
+  }
+
+  /// Usual amount; with no bottles logged, the suggestion; otherwise 90 ml, or once the guide is set
+  /// up, the most for the age if that's less. On the unit's step.
+  public func startingBottleMl(contents: BottleContents, now: Date, calendar: Calendar = .current) -> Double {
+    if let defaultBottleMl { return defaultBottleMl }
+    if case .amount(let amount) = feedSuggestion(contents: contents, now: now, calendar: calendar) {
+      return Volume.roundedMl(amount.ml, unit: unit)
+    }
+    var ml = 90.0
+    if let feedingGuide, feedingGuide.isSetUp, let birthDate = baby?.birthDate {
+      let ageDays = AgeMath.days(from: birthDate, to: now, calendar: calendar)
+      ml = min(ml, FeedSizeGuide.maxFeedMl(ageDays: ageDays))
+    }
+    return Volume.roundedMl(ml, unit: unit)
+  }
 
   public func flags(now: Date, calendar: Calendar = .current) -> [HealthFlag] {
     guard let baby else { return [] }
-    return HealthFlagEvaluator.evaluate(
-      history: history, birthDate: baby.birthDate, now: now, thresholds: baby.flagThresholds,
-      night: baby.nightWindow, calendar: calendar)
+    return flags(baby: baby, thresholds: baby.flagThresholds, now: now, calendar: calendar)
+  }
+
+  private func flags(baby: Baby, thresholds: FlagThresholds, now: Date, calendar: Calendar) -> [HealthFlag] {
+    HealthFlagEvaluator.evaluate(
+      history: history, birthDate: baby.birthDate, now: now, thresholds: thresholds,
+      night: baby.nightWindow, unit: unit, calendar: calendar)
   }
 
   /// The alarm if one is armed and not handled.
@@ -230,6 +354,9 @@ public enum SnapshotBuilder {
     snapshot.myDeviceID = deviceID
     snapshot.sleepPlan = sleepPlan
     snapshot.weaningPlan = try WeaningPlanRow.where { $0.babyID.eq(baby.id) }.fetchOne(db)?.decoded
+    snapshot.feedingGuide = try FeedingGuideRow.find(baby.id).fetchOne(db)?.decoded
+    snapshot.weights = try Weighing.where { $0.babyID.eq(baby.id) }.order { $0.measuredAt.asc() }.fetchAll(db)
+      .map(\.record)
     return snapshot
   }
 }

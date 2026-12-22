@@ -127,6 +127,12 @@ public protocol EventStore: Sendable {
   func weaningPlan() throws -> WeaningPlan?
   func saveWeaningPlan(_ plan: WeaningPlan) throws
 
+  // Feed size guide
+  func feedingGuide() throws -> FeedingGuide?
+  /// Changes the saved settings, starting from the baby's feeding mode if there are none yet. The
+  /// store sets `pediatricianSetBy` and `pediatricianSetAt` itself.
+  func updateFeedingGuide(_ change: (inout FeedingGuide) -> Void) throws
+
   func draftMedication() throws -> Medication
   func medications() throws -> [Medication]
   func saveMedication(_ medication: Medication) throws
@@ -249,6 +255,8 @@ public struct LiveEventStore: EventStore {
       try Baby.find(baby.id).delete().execute(db)
     }
     DevicePrefs.babyID = nil
+    DevicePrefs.dueDate = nil
+    DevicePrefs.feedGuideOfferDismissed = false
     onChange(.settingsChanged)
   }
 
@@ -744,6 +752,39 @@ public struct LiveEventStore: EventStore {
         id: try WeaningPlanRow.where { $0.babyID.eq(baby.id) }.fetchOne(db)?.id ?? UUID(), babyID: baby.id,
         plan: encoded, updatedBy: owner(), editedAt: stamp)
       try WeaningPlanRow.upsert { row }.execute(db)
+    }
+  }
+
+  public func feedingGuide() throws -> FeedingGuide? {
+    try database.read { db in
+      guard let baby = try Self.currentBaby(db) else { return nil }
+      return try FeedingGuideRow.find(baby.id).fetchOne(db)?.decoded
+    }
+  }
+
+  public func updateFeedingGuide(_ change: (inout FeedingGuide) -> Void) throws {
+    let stamp = now()
+    try database.write { db in
+      let baby = try requireBaby(db)
+      let existing = try FeedingGuideRow.find(baby.id).fetchOne(db)
+      // Throws on settings that can't be read, rather than replacing them with defaults.
+      let before =
+        try existing.map { try JSONDecoder().decode(FeedingGuide.self, from: Data($0.guide.utf8)) }
+        ?? FeedingGuide(mode: baby.feedingMode)
+
+      var guide = before
+      change(&guide)
+      guide.pediatricianSetBy = before.pediatricianSetBy
+      guide.pediatricianSetAt = before.pediatricianSetAt
+      if guide.pediatricianMl != before.pediatricianMl {
+        guide.pediatricianSetBy = guide.pediatricianMl == nil ? "" : owner()
+        guide.pediatricianSetAt = guide.pediatricianMl == nil ? nil : stamp
+      }
+      if guide == before { return }
+
+      let row = FeedingGuideRow(
+        id: baby.id, babyID: baby.id, guide: try FeedingGuideRow.encode(guide), updatedBy: owner(), editedAt: stamp)
+      try FeedingGuideRow.upsert { row }.execute(db)
     }
   }
 

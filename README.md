@@ -39,13 +39,19 @@ Use the Apple Developer account for team `87A6J7UY87`.
      - `com.yetra.nest.watchkitapp.widgets`
    - Create the App Group `group.com.yetra.nest` and the iCloud container `iCloud.com.yetra.nest`.
    - Enable these for the targets that use them (see the `*.entitlements` files): App Groups, iCloud (CloudKit), Push Notifications, and Time Sensitive Notifications.
-2. **CloudKit schema.** Run a development build once on a device so that SQLiteData creates the record types. Then use **Deploy Schema Changes to Production** in the CloudKit Console before TestFlight.
+2. **CloudKit schema.** Run a development build once on a device so that SQLiteData creates the record types. Then use **Deploy Schema Changes to Production** in the CloudKit Console before TestFlight. Do both again after a schema change: the `feedingGuides` table is new in schema v8, and won't sync in TestFlight until it's deployed.
 3. **Sharing.** Bennett creates the baby, then goes to Settings → Share with your partner and sends the invite in Messages. Yvette opens the link once.
 4. **Worker** (optional, Phase 2). This lets a timer started on one phone appear on the other phone's Lock Screen even when Nested isn't running there. It also stops the partner's alarm within seconds. Setup is in `worker/README.md`. Then set `NEST_WORKER_URL` and `NEST_WORKER_KEY` in `project.yml`, or in Xcode Cloud environment variables.
 
 ## How the PRD maps to code
 
 - **Weaning plan.** Engine in `NestedCore/Weaning.swift` and `WeaningGuidance.swift`; screens in `App/Weaning/`.
+- **Feed size guide.** Suggests the next bottle's size from weight, age, contents and feeds per day, or says why there's no number.
+  - Engine, settings model and copy are `NestedCore/FeedSizeGuide.swift`, `FeedingGuide.swift` and `FeedSizeText.swift`.
+  - Screens are in `App/FeedSize/`: the line and "Why?" sheet on the bottle sheet, the nursing reference (cues and, unless something is flagged, an average feed and today's counts, never an estimate of this one), and Settings → Feed size guide. The sleep plan and weaning screens show the size too.
+  - The settings, including the shared due date, are one synced `feedingGuides` row per baby. Its id is the baby's id, so two phones setting up offline make one row. Nothing writes it in the background, because a blank write could replace the other phone's setup; `DueDateSync` only copies the due date to the phone. Setup can't be saved until a parent says whether the baby was born before the due date, so a "no" on both phones is always someone's answer. The due date picker starts on the birth date and saves only a later day, so a date nobody picked is never shared.
+  - The bottle sheet still opens on the usual amount. One-tap logging (widget, watch, Siri, notification) uses the setup's contents and the suggestion only when no bottle has been logged. With no suggestion it logs 90 ml, or the most for the age if that's less.
+  - A pediatrician's amount always shows the date it was set. After 4 weeks the bottle sheet and "Why?" ask for a check that it's still right.
 - **Log in one gesture.** Every action is an App Intent in `Shared/Intents/NestedIntents.swift`. The same intents are used by:
   - Home Screen widget buttons
   - Control Center / Lock Screen controls
@@ -72,6 +78,12 @@ Use the Apple Developer account for team `87A6J7UY87`.
 ## Deviations and known limits
 
 - **Weaning plan** has no App Intents, widgets or watch surface, no pump-taper schedule for exclusive pumpers, and no solids.
+- **Feed size guide** is Phase 1:
+  - No Now card, widget or Siri answer shows the suggestion yet (Phase 2).
+  - The weight reference is WHO girls only.
+  - It works out amounts for the first 6 months only. It also doesn't work one out for a baby born 3 or more weeks early, after slow gain, or for fortified or specialized milk. A pediatrician's amount entered in its settings is shown in all of these cases.
+  - It ignores weigh-ins before day 5 when judging rate of gain, because of early weight loss. It counts a baby as under birth weight only from a weigh-in on day 10 or later. The growth insight in Trends does neither, so the two can disagree about slow gain.
+  - "Gaining well" needs a weigh-in from the last 21 days. Slow gain has no such limit.
 - **Deployment target is iOS 26 / watchOS 26, not iOS 27.** Every framework the PRD relies on (AlarmKit, Foundation Models, Liquid Glass, controls) shipped in 26, and the app runs on iOS 27. Change `deploymentTarget` in `project.yml` to require 27.
 - **Alarm sound.** AlarmKit doesn't expose a volume ramp, so the alarm uses the system alarm sound.
 - **Snooze** is implemented as "move the shared alarm 10 minutes later", so both phones snooze together.

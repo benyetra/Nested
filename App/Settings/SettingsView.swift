@@ -12,7 +12,6 @@ struct SettingsView: View {
   @AppStorage(NotificationService.feedReminderKey) private var feedReminders = false
   @State private var nightMode = DevicePrefs.nightMode
   @State private var ownerName = DevicePrefs.ownerName
-  @State private var dueDate = DevicePrefs.dueDate
   @State private var sharedRecord: SharedRecord?
   @State private var reportDays = 14
   @State private var reportURL: URL?
@@ -22,6 +21,7 @@ struct SettingsView: View {
   @State private var confirmingDeleteAll = false
   @State private var isSharing = false
   @State private var partnerToRemove: Partner?
+  @State private var addingDueDate = false
 
   var body: some View {
     NavigationStack {
@@ -48,7 +48,7 @@ struct SettingsView: View {
           }
         }
       }
-      Section("Baby") {
+      Section {
         HStack(spacing: 14) {
           AvatarEditor(subject: Avatar.babySubject, name: baby.name, size: 64, tint: EventKind.bottle.color)
           TextField("Name", text: bind(baby, \.name))
@@ -58,19 +58,15 @@ struct SettingsView: View {
           "Birth date",
           selection: Binding(get: { baby.birthDate ?? Date() }, set: { date in save(baby) { $0.birthDate = date } }),
           in: ...Date(), displayedComponents: .date)
-        if let due = dueDate {
-          DatePicker("Due date", selection: Binding(get: { due }, set: { dueDate = $0; DevicePrefs.dueDate = $0 }),
-            displayedComponents: .date)
-          Button("Born on time", role: .destructive) { dueDate = nil; DevicePrefs.dueDate = nil }
-        } else {
-          Button("Born early? Add the due date") {
-            let date = baby.birthDate.map { $0.addingTimeInterval(28 * 86_400) } ?? Date()
-            dueDate = date
-            DevicePrefs.dueDate = date
-          }
-        }
+        dueDateRows(baby)
         Picker("Feeding", selection: bind(baby, \.feedingMode)) {
           ForEach(FeedingMode.allCases, id: \.self) { Text($0.title).tag($0) }
+        }
+      } header: {
+        Text("Baby")
+      } footer: {
+        if addingDueDate, snapshot.dueDate == nil {
+          Text("Pick the due date to save it. This starts on the birth date.")
         }
       }
 
@@ -134,6 +130,11 @@ struct SettingsView: View {
           WeaningPlanEditor()
         } label: {
           Label("Weaning plan", systemImage: "drop.halffull")
+        }
+        NavigationLink {
+          FeedSizeSettings()
+        } label: {
+          Label("Feed size guide", systemImage: "waterbottle.fill")
         }
       } header: {
         Text("Predictions")
@@ -260,7 +261,7 @@ struct SettingsView: View {
     } header: {
       Text("Flags")
     } footer: {
-      Text("Defaults follow AAP guidance on HealthyChildren.org. Flags point out patterns worth a call to your pediatrician; they never diagnose.")
+      Text("Defaults follow AAP guidance on HealthyChildren.org. Flags point out patterns worth a call to your pediatrician; they never diagnose. Averaging more than \(Volume.format(ml: FeedSizeGuide.formulaDailyLimitMl, unit: baby.unit)) of formula a day is flagged too.")
     }
   }
 
@@ -470,6 +471,46 @@ struct SettingsView: View {
     guard updated != baby else { return }
     model.perform(nil, haptic: .selection, undo: .none) {
       try model.store.updateBaby(updated)
+      return nil
+    }
+  }
+
+  /// One picker for adding and changing, so it stays open when the first pick is saved. A new date
+  /// starts on the birth date and is saved only once a later day is picked.
+  @ViewBuilder private func dueDateRows(_ baby: Baby) -> some View {
+    let known = snapshot.dueDate
+    if known != nil || addingDueDate {
+      DatePicker("Due date", selection: dueDate(baby), displayedComponents: .date)
+      if known != nil {
+        Button("Born on time", role: .destructive) {
+          addingDueDate = false
+          saveDueDate(nil)
+        }
+      } else {
+        Button("Cancel") { addingDueDate = false }
+      }
+    } else {
+      Button("Born early? Add the due date") { addingDueDate = true }
+    }
+  }
+
+  private func dueDate(_ baby: Baby) -> Binding<Date> {
+    Binding(
+      get: { snapshot.dueDate ?? baby.birthDate ?? Date() },
+      set: { picked in
+        guard DueDate.isPicked(picked, birthDate: baby.birthDate) else { return }
+        saveDueDate(picked)
+      })
+  }
+
+  /// The shared settings first, then this phone's copy, only if that worked.
+  private func saveDueDate(_ date: Date?) {
+    model.perform(nil, haptic: .selection, undo: .none) {
+      try model.store.updateFeedingGuide {
+        $0.dueDate = date
+        $0.dueDateRecorded = true
+      }
+      DevicePrefs.dueDate = date
       return nil
     }
   }

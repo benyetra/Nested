@@ -103,7 +103,12 @@ final class NestedSyncDelegate: SyncEngineDelegate, Sendable {
   ) async {
     switch changeType {
     case .signOut, .switchAccounts:
-      try? await syncEngine.deleteLocalData()
+      do {
+        try await syncEngine.deleteLocalData()
+        // Both belong to the old account's baby.
+        DevicePrefs.dueDate = nil
+        DevicePrefs.feedGuideOfferDismissed = false
+      } catch {}
     case .signIn:
       break
     @unknown default:

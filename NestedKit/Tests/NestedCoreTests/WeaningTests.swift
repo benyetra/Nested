@@ -344,12 +344,23 @@ struct WeaningTests {
     #expect(WeaningGuidance.replacementFrom12.contains("cow"))
   }
 
+  @Test("With a size showing, the under-12-months text no longer asks how much")
+  func milkWithSize() {
+    typealias G = WeaningGuidance
+    let withSize =
+      "Under 12 months: infant formula (or stored breast milk). Check amounts with your pediatrician."
+    #expect(G.replacementMilk(G.replacementUnder12, showsSize: true) == withSize)
+    #expect(G.replacementMilk(G.replacementUnder12, showsSize: false) == G.replacementUnder12)
+    #expect(G.replacementMilk(G.replacementFrom12, showsSize: true) == G.replacementFrom12)
+  }
+
   @Test("Guidance never carries research rule 7 advice")
   func noRuleSeven() {
     typealias G = WeaningGuidance
     let all =
       (G.motherActions + G.bottleTips + G.badTimesToStart + [
-        G.disclaimer, G.replacementUnder12, G.replacementFrom12, G.higherRiskNote, G.lastFeedNote, G.postWeanNote,
+        G.disclaimer, G.replacementUnder12, G.replacementUnder12WithSize, G.replacementFrom12,
+        G.higherRiskNote, G.lastFeedNote, G.postWeanNote,
         G.shortenHint(feed: "Midday 12:00 PM"), G.slipMessage, G.tooFastMessage, G.fasterThanGentleMessage,
         G.gentleMessage, G.onTrackMessage, G.tightMessage, G.atRiskMessage, G.softenedRiskMessage, G.crisisMessage,
         G.clinicianTodayMessage, G.talkToProviderMessage, G.slowDownMessage, G.pumpRisingReminder, G.holdMessage,

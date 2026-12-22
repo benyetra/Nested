@@ -119,14 +119,18 @@ struct BottleSheet: View {
   @State private var offeredMl: Double
   @State private var tracksOffered = false
   @State private var brand: String
+  @State private var showsFeedSizeSettings = false
+  @State private var why: FeedSizeWhy?
+  @State private var edits = BottleSheetEdits()
   @State private var note = ""
 
   init(snapshot: NestedSnapshot) {
     self.snapshot = snapshot
-    let amount = snapshot.defaultBottleMl ?? Volume.roundedMl(90, unit: snapshot.unit)
+    let contents = snapshot.startingBottleContents
+    let amount = snapshot.startingBottleMl(contents: contents, now: Date())
     _ml = State(initialValue: amount)
     _offeredMl = State(initialValue: amount)
-    _contents = State(initialValue: snapshot.defaultBottleContents)
+    _contents = State(initialValue: contents)
     _brand = State(initialValue: snapshot.baby?.formulaBrand ?? "")
   }
 
@@ -135,6 +139,16 @@ struct BottleSheet: View {
       VStack(alignment: .leading, spacing: 20) {
         AmountControl(ml: $ml, unit: snapshot.unit)
           .frame(maxWidth: .infinity)
+
+        FeedSuggestionLine(
+          result: snapshot.feedSuggestion(contents: contents, now: date),
+          usualMl: snapshot.defaultBottleMl, unit: snapshot.unit,
+          onUse: { suggested in withNestedAnimation { ml = suggested } },
+          onWhy: { amount in why = FeedSizeWhy(amount: amount, contents: contents) },
+          onSettings: {
+            edits.openedSettings = true
+            showsFeedSizeSettings = true
+          })
 
         Picker("Contents", selection: $contents) {
           ForEach(BottleContents.allCases, id: \.self) { Text($0.title).tag($0) }
@@ -162,12 +176,33 @@ struct BottleSheet: View {
       }
       .padding()
     }
+    .feedSizePages(
+      showsSettings: $showsFeedSizeSettings, why: $why, contents: contents, unit: snapshot.unit)
+    .onChange(of: ml) { edits.changedBottle = true }
+    .onChange(of: contents) { edits.changedBottle = true }
+    .onChange(of: isGuideSetUp) { before, after in
+      if edits.adoptsSetup(wasSetUp: before, isSetUp: after) { startOver() }
+    }
     .safeAreaInset(edge: .bottom) {
       PrimaryButton(title: "Log \(Volume.format(ml: ml, unit: snapshot.unit))", systemImage: "checkmark", tint: EventKind.bottle.color) {
         save()
       }
       .padding()
       .disabled(ml <= 0)
+    }
+  }
+
+  private var isGuideSetUp: Bool { snapshot.feedingGuide?.isSetUp ?? false }
+
+  /// Takes the contents and amount a new sheet would open with, now that the guide is set up.
+  private func startOver() {
+    let start = snapshot.startingBottleContents
+    let amount = snapshot.startingBottleMl(contents: start, now: Date())
+    withNestedAnimation {
+      // Still equal unless the parent typed a different offered amount.
+      if offeredMl == ml { offeredMl = amount }
+      contents = start
+      ml = amount
     }
   }
 
@@ -223,6 +258,10 @@ struct NursingSheet: View {
         Text("Suggested: \(snapshot.nextSide.title) (opposite of where the last feed ended)")
           .font(.footnote)
           .foregroundStyle(.secondary)
+        // A past session is entered in minutes, which ounces never sit next to.
+        if !showsPast {
+          NursingReference(lines: snapshot.nursingReference(now: Date()))
+        }
         BackdatePicker(date: $date, label: "Started", tint: EventKind.nursing.color)
 
         DisclosureGroup("Log a past session instead", isExpanded: $showsPast) {

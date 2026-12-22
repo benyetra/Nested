@@ -45,8 +45,16 @@ public enum WeaningGuidance {
   // rule 14: replacement milk.
   public static let replacementUnder12 =
     "Under 12 months: infant formula (or stored breast milk). Ask your pediatrician how much your baby needs."
+  /// For when the feed size guide's amounts are on screen.
+  public static let replacementUnder12WithSize =
+    "Under 12 months: infant formula (or stored breast milk). Check amounts with your pediatrician."
   public static let replacementFrom12 =
     "From 12 months: whole cow's milk, offered in a cup; formula isn't needed. Ask your pediatrician about amounts."
+
+  /// The replacement milk text to show, given `text` from the plan's status.
+  public static func replacementMilk(_ text: String, showsSize: Bool) -> String {
+    showsSize && text == replacementUnder12 ? replacementUnder12WithSize : text
+  }
 
   // rule 15: bottle refusal.
   public static let bottleTips: [String] = [

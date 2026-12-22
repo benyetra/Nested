@@ -43,7 +43,9 @@ struct NowView: View {
       // colliding with the status bar.
       .sheet(isPresented: $showingPlan) {
         if let plan = snapshot.sleepPlan, let age = DevelopmentAge(birth: snapshot.baby?.birthDate) {
-          PlanDaySheet(name: snapshot.babyName, plan: plan, age: age, history: snapshot.history)
+          PlanDaySheet(
+            name: snapshot.babyName, plan: plan, age: age, history: snapshot.history,
+            bottle: snapshot.plannedBottleAmount(now: Date()), unit: snapshot.unit)
         }
       }
       .sheet(isPresented: $showingWeaning) { WeaningSheet() }

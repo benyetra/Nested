@@ -15,6 +15,7 @@ public struct DevicePrefs: Sendable {
     static let babyID = "babyID"
     static let nightMode = "nightMode"
     static let dueDate = "dueDate"
+    static let feedGuideOfferDismissed = "feedGuideOfferDismissed"
     static let lastLiveActivityPush = "lastLiveActivityPush"
   }
 
@@ -44,11 +45,17 @@ public struct DevicePrefs: Sendable {
     set { defaults.set(newValue.rawValue, forKey: Key.nightMode) }
   }
 
-  /// Original due date, only used to adjust development milestones for a baby born early.
-  /// Kept on the device (not synced) so it needs no database change.
+  /// Original due date of a baby born early. This is a local copy for screens that adjust for age;
+  /// the shared one is in the feed size guide settings, and `DueDateSync` copies it here.
   public static var dueDate: Date? {
     get { defaults.object(forKey: Key.dueDate) as? Date }
     set { defaults.set(newValue, forKey: Key.dueDate) }
+  }
+
+  /// "Not now" was tapped on the bottle sheet's offer to set up the feed size guide.
+  public static var feedGuideOfferDismissed: Bool {
+    get { defaults.bool(forKey: Key.feedGuideOfferDismissed) }
+    set { defaults.set(newValue, forKey: Key.feedGuideOfferDismissed) }
   }
 
   /// Initial for the Timeline badge: "B", "Y".

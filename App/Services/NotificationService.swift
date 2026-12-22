@@ -140,8 +140,9 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
       switch action {
       case Action.logBottle:
         let snapshot = try? store.snapshot(now: Date())
+        let contents = snapshot?.defaultBottleContents ?? .formula
         _ = try? store.logBottle(
-          amountMl: snapshot?.defaultBottleMl ?? 90, contents: snapshot?.defaultBottleContents ?? .formula,
+          amountMl: snapshot?.startingBottleMl(contents: contents, now: Date()) ?? 90, contents: contents,
           offeredMl: nil, formulaBrand: snapshot?.baby?.formulaBrand, at: Date(), note: "", endSleep: true)
       case Action.startNursing:
         _ = try? store.startNursing(side: nil, at: Date(), endSleep: true)
