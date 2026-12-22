@@ -121,16 +121,17 @@ struct HealthFlagTests {
     thresholds: FlagThresholds = .default, unit: VolumeUnit = .ml
   ) -> [HealthFlag] {
     let first = FeedRecord(startedAt: t(day: 16, 12), kind: .bottle(amountMl: 90, contents: .formula))
-    let feeds = zip([17, 18, 19], ml).flatMap { day, total in
-      total == 0
-        ? []
-        : (0..<8).map {
-          FeedRecord(
-            startedAt: t(day: day, $0 * 3), kind: .bottle(amountMl: total / 8, contents: contents))
-        }
+    var feeds: [FeedRecord] = [first]
+    for (index, total) in ml.enumerated() where total > 0 {
+      let day: Int = 17 + index
+      let kind = FeedRecord.Kind.bottle(amountMl: total / 8, contents: contents)
+      for slot in 0..<8 {
+        let start: Date = t(day: day, slot * 3)
+        feeds.append(FeedRecord(startedAt: start, kind: kind))
+      }
     }
     return HealthFlagEvaluator.evaluate(
-      history: History(feeds: [first] + feeds), birthDate: birth, now: t(day: 20, 0, 30),
+      history: History(feeds: feeds), birthDate: birth, now: t(day: 20, 0, 30),
       thresholds: thresholds, unit: unit, calendar: utc
     ).filter { $0.kind == .highFormula }
   }
