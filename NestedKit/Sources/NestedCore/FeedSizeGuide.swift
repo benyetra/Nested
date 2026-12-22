@@ -35,6 +35,8 @@ public enum FeedSizeGuide {
   public static let formulaMlPerKg = 165.0, formulaDailyLimitMl = 960.0
   public static let breastMilkMlPerKg = 150.0, breastMilkDailyLimitMl = 800.0
   public static let topUpWindow: TimeInterval = 30 * 60
+  /// WHO's flags for implausible weight-for-age; a weigh-in outside them is taken as a typo.
+  static let plausibleWeightZ = -6.0...5.0
 
   private struct AgeRow {
     var throughDay: Int
@@ -129,7 +131,16 @@ public enum FeedSizeGuide {
       return .none(.bornEarly)
     }
 
-    let weighIns = weights.filter { $0.at <= now && $0.grams > 0 }.sorted { $0.at < $1.at }
+    // The age on the growth curve, corrected for an early arrival.
+    func growthAge(_ date: Date) -> Double {
+      let days = DevelopmentGuide.ageDays(
+        birth: birthDate, due: guide.dueDate, now: date, calendar: calendar)
+      return Double(max(0, days))
+    }
+    let weighIns = weights.filter {
+      $0.at <= now && $0.grams > 0
+        && plausibleWeightZ.contains(WeightReference.zScore(grams: $0.grams, ageDays: growthAge($0.at)))
+    }.sorted { $0.at < $1.at }
     if gainsSlowly(weighIns, birth: birthDate, due: guide.dueDate, now: now, calendar: calendar) {
       return .none(.slowGain)
     }
@@ -152,21 +163,12 @@ public enum FeedSizeGuide {
     }
 
     // Carry the last weigh-in forward along the baby's own growth curve.
-    func growthAge(_ date: Date) -> Double {
-      let days = DevelopmentGuide.ageDays(
-        birth: birthDate, due: guide.dueDate, now: date, calendar: calendar)
-      return Double(max(0, days))
-    }
-    let carried = weighIns.last.map { last in
-      let z = WeightReference.zScore(grams: last.grams, ageDays: growthAge(last.at))
-      return (grams: WeightReference.grams(zScore: z, ageDays: growthAge(now)), on: last.at)
-    }
     let grams: Double
     let basis: FeedSizeAmount.Basis
-    // A badly mistyped weigh-in can carry forward to nothing; don't use it.
-    if let carried, carried.grams > 0 {
-      grams = carried.grams
-      basis = .weighed(on: carried.on)
+    if let last = weighIns.last {
+      let z = WeightReference.zScore(grams: last.grams, ageDays: growthAge(last.at))
+      grams = WeightReference.grams(zScore: z, ageDays: growthAge(now))
+      basis = .weighed(on: last.at)
     } else {
       grams = WeightReference.median(ageDays: growthAge(now))
       basis = .typicalWeight

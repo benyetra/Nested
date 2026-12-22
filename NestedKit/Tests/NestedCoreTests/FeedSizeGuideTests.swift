@@ -125,10 +125,30 @@ struct FeedSizeGuideTests {
     #expect(suggest(weights: bad) == suggest())
   }
 
-  @Test("A weight so wrong that carrying it forward goes below zero is not used")
-  func impossibleWeight() {
-    let typo = weighed(1, at: daysAgo(30))
-    #expect(suggest(age: 182, weights: typo) == suggest(age: 182))
+  @Test("A lone implausible weigh-in counts as none", arguments: [43_000.0, 1])
+  func implausibleWeightAlone(grams: Double) {
+    #expect(suggest(age: 32, weights: weighed(grams)) == suggest(age: 32))
+  }
+
+  @Test func implausibleWeightAfterAGoodOne() {
+    let good = weighed(4600, at: daysAgo(3))
+    let result = suggest(age: 32, weights: good + weighed(43_000))
+    #expect(result == suggest(age: 32, weights: good))
+    #expect(amount(result)?.basis == .weighed(on: daysAgo(3)))
+  }
+
+  @Test func smallBabyIsStillUsed() {
+    let small = WeightReference.grams(zScore: -3, ageDays: 32)
+    let a = amount(suggest(age: 32, weights: weighed(small)))
+    #expect(a?.basis == .weighed(on: now))
+    #expect(abs((a?.weightGrams ?? 0) - small) < 0.01)
+  }
+
+  @Test func typosNeitherHideNorTriggerSlowGain() {
+    let slow = [(14, 4000.0), (7, 4050), (1, 4100)].map { WeightRecord(at: daysAgo($0.0), grams: $0.1) }
+    #expect(suggest(age: 76, weights: slow + weighed(43_000)) == .none(.slowGain))
+    let fine = weighed(5900, at: daysAgo(7))
+    #expect(suggest(age: 76, weights: fine + weighed(590)) == suggest(age: 76, weights: fine))
   }
 
   @Test func missedLogging() {
@@ -188,7 +208,7 @@ struct FeedSizeGuideTests {
     #expect(count(History(feeds: earlier + logged(1, gapMinutes: 60).feeds)) == least)
     #expect(count(History(feeds: earlier + logged(20, gapMinutes: 65).feeds)) == most)
     if age >= 7 {
-      let capped = amount(suggest(age: age, weights: weighed(20_000)))
+      let capped = amount(suggest(age: age, weights: weighed(6000)))
       let cap = Volume.ml(fromOunces: maxOz)
       // 960 ml over the usual feeds is under the 8 oz cap.
       #expect(capped?.ml == min(960 / Double(usual), cap))
