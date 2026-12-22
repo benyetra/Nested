@@ -282,7 +282,7 @@ struct WeaningSheet: View {
       }
       phaseCard(status, plan: plan)
       if status.phase == .active || status.phase == .upcoming {
-        feedsCard(status)
+        feedsCard(status, bottle: snapshot.plannedBottleAmount(now: now))
         nextDropCard(status, plan: plan, now: now)
         if status.hold != nil { holdCard(status) }
         progressCard(status).id("progress")
@@ -382,8 +382,12 @@ struct WeaningSheet: View {
     }
   }
 
-  private func feedsCard(_ s: WeaningStatus) -> some View {
-    Card {
+  /// `bottle` is the size to show under each bottle feed, when the feed size guide has one.
+  private func feedsCard(_ s: WeaningStatus, bottle: FeedSizeAmount?) -> some View {
+    let size = bottle.map { FeedSizeText.planned($0, unit: snapshot.unit) }
+    let showsSize = size != nil && s.feeds.contains { $0.mode == .bottle }
+    let milk = WeaningGuidance.replacementMilk(s.replacementMilk, showsSize: showsSize)
+    return Card {
       VStack(alignment: .leading, spacing: 10) {
         Text("Today's feeds").font(.headline)
         ForEach(s.feeds, id: \.feed.id) { f in
@@ -395,6 +399,9 @@ struct WeaningSheet: View {
               .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
               Text("\(feedText(f.feed))").font(.subheadline.weight(.semibold))
+              if f.mode == .bottle, let size {
+                Text(size).font(.caption).foregroundStyle(.secondary).monospacedDigit()
+              }
             }
             Spacer()
             Text(f.mode.title).font(.subheadline.weight(.semibold)).foregroundStyle(f.mode.kind.color)
@@ -406,7 +413,7 @@ struct WeaningSheet: View {
             ForEach(s.motherActions, id: \.self) { Text("• \($0)").font(.footnote) }
           }
           .fixedSize(horizontal: false, vertical: true)
-          Text(s.replacementMilk).font(.footnote).foregroundStyle(.secondary)
+          Text(milk).font(.footnote).foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
         }
       }

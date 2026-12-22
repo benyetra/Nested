@@ -99,6 +99,35 @@ public enum FeedSizeText {
     }
   }
 
+  /// The lines on the nursing sheet. A flag leaves only the first, so nothing reassures over it.
+  public static func nursing(
+    average: FeedSizeAmount?, feeds: Int, wet: Int, gainingWell: Bool, hasFlags: Bool, unit: VolumeUnit
+  ) -> [String] {
+    var lines = ["Follow the baby's cues; offer the second side."]
+    if hasFlags { return lines }
+    if let average {
+      lines.append("An average feed at this age is about \(amount(average, unit: unit)).")
+    }
+    var today = "Today: \(feeds) feed\(feeds == 1 ? "" : "s") · \(wet) wet"
+    if gainingWell { today += " · gaining well" }
+    lines.append(today)
+    return lines
+  }
+
+  /// A planned bottle's size: "About 4.75 oz", or "4 oz, from your pediatrician".
+  public static func planned(_ a: FeedSizeAmount, unit: VolumeUnit) -> String {
+    if case .pediatrician = a.basis { return "\(amount(a, unit: unit)), from your pediatrician" }
+    return "About \(amount(a, unit: unit))"
+  }
+
+  /// Under a sleep plan stage's note, whose bottle sizes aren't this baby's.
+  public static func sleepPlanNote(_ a: FeedSizeAmount?, name: String, unit: VolumeUnit) -> String {
+    let general = "Bottle sizes in this note are general."
+    guard let a else { return general }
+    if case .pediatrician = a.basis { return "\(general) For \(name): \(planned(a, unit: unit))." }
+    return "\(general) Suggested for \(name): about \(amount(a, unit: unit))."
+  }
+
   // MARK: - Formatting
 
   private static func number(_ ml: Double, _ unit: VolumeUnit) -> String {

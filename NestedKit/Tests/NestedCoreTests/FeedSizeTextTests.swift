@@ -169,6 +169,53 @@ struct FeedSizeTextTests {
       ])
   }
 
+  private let nursingCue = "Follow the baby's cues; offer the second side."
+
+  private func nursing(
+    average: FeedSizeAmount?, feeds: Int = 7, gainingWell: Bool = true, hasFlags: Bool = false
+  ) -> [String] {
+    FeedSizeText.nursing(
+      average: average, feeds: feeds, wet: 6, gainingWell: gainingWell, hasFlags: hasFlags, unit: .oz)
+  }
+
+  /// Breast milk at 5.9 kg on day 76, 7 feeds a day.
+  private let averageFeed = FeedSizeAmount(ml: 800.0 / 7, basis: .weighed(on: weighDay), ageDays: 76)
+
+  @Test("Nursing lines: cues, an average feed, and today")
+  func nursingLines() {
+    let average = "An average feed at this age is about 3.75 oz."
+    #expect(
+      nursing(average: averageFeed) == [nursingCue, average, "Today: 7 feeds · 6 wet · gaining well"])
+    #expect(
+      nursing(average: averageFeed, gainingWell: false) == [nursingCue, average, "Today: 7 feeds · 6 wet"])
+    #expect(nursing(average: nil) == [nursingCue, "Today: 7 feeds · 6 wet · gaining well"])
+    #expect(nursing(average: nil, feeds: 1, gainingWell: false) == [nursingCue, "Today: 1 feed · 6 wet"])
+  }
+
+  @Test("With a flag, only the cues")
+  func nursingWithFlags() {
+    #expect(nursing(average: averageFeed, hasFlags: true) == [nursingCue])
+  }
+
+  @Test("A planned bottle's size says when it's the pediatrician's")
+  func plannedBottle() {
+    #expect(FeedSizeText.planned(weighed(), unit: .oz) == "About 4.75 oz")
+    #expect(FeedSizeText.planned(weighed(), unit: .ml) == "About 135 ml")
+    #expect(FeedSizeText.planned(pediatrician("Sam", weighDay), unit: .ml) == "90 ml, from your pediatrician")
+  }
+
+  @Test("The sleep plan's note, with and without an amount")
+  func sleepPlanNote() {
+    let general = "Bottle sizes in this note are general."
+    #expect(FeedSizeText.sleepPlanNote(nil, name: "Maddie", unit: .oz) == general)
+    #expect(
+      FeedSizeText.sleepPlanNote(weighed(), name: "Maddie", unit: .oz)
+        == "\(general) Suggested for Maddie: about 4.75 oz.")
+    #expect(
+      FeedSizeText.sleepPlanNote(pediatrician("Sam", nil), name: "Maddie", unit: .oz)
+        == "\(general) For Maddie: 3 oz, from your pediatrician.")
+  }
+
   @Test func wordingRules() {
     var texts = FeedSizeResult.Reason.allCases.map(FeedSizeText.none) + FeedSizeText.cues
     texts += [FeedSizeText.disclaimer, FeedSizeText.usual(ml: 120, unit: .oz)]
@@ -179,6 +226,9 @@ struct FeedSizeTextTests {
       }
       texts.append(FeedSizeText.spoken(a, unit: .oz))
       texts.append(FeedSizeText.suggestion(a, unit: .oz))
+      texts.append(FeedSizeText.planned(a, unit: .oz))
+      texts.append(FeedSizeText.sleepPlanNote(a, name: "Maddie", unit: .oz))
+      texts += nursing(average: a)
     }
     for text in texts {
       for word in ["should", "target", "goal", "behind"] {

@@ -128,6 +128,24 @@ struct FeedSuggestionLine: View {
   }
 }
 
+/// Before a nursing feed: cues, an average feed and today's counts, from
+/// `NestedSnapshot.nursingReference`. Never goes where nursing minutes show.
+struct NursingReference: View {
+  let lines: [String]
+
+  var body: some View {
+    if !lines.isEmpty {
+      VStack(alignment: .leading, spacing: 4) {
+        ForEach(lines, id: \.self) { Text($0) }
+      }
+      .font(.footnote)
+      .foregroundStyle(.secondary)
+      .monospacedDigit()
+      .fixedSize(horizontal: false, vertical: true)
+    }
+  }
+}
+
 /// The amount the Why sheet was opened for; it stays put while the live suggestion changes.
 struct FeedSizeWhy: Identifiable {
   let id = UUID()

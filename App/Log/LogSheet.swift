@@ -235,6 +235,10 @@ struct NursingSheet: View {
         Text("Suggested: \(snapshot.nextSide.title) (opposite of where the last feed ended)")
           .font(.footnote)
           .foregroundStyle(.secondary)
+        // A past session is entered in minutes, which ounces never sit next to.
+        if !showsPast {
+          NursingReference(lines: snapshot.nursingReference(now: Date()))
+        }
         BackdatePicker(date: $date, label: "Started", tint: EventKind.nursing.color)
 
         DisclosureGroup("Log a past session instead", isExpanded: $showsPast) {

@@ -141,6 +141,52 @@ public struct NestedSnapshot: Hashable, Sendable {
       calendar: calendar)
   }
 
+  /// The size for a bottle planned for later today, whatever the last feed was; nil when there's no number.
+  public func plannedBottleAmount(now: Date, calendar: Calendar = .current) -> FeedSizeAmount? {
+    guard let feedingGuide else { return nil }
+    let result = FeedSizeGuide.suggest(
+      contents: startingBottleContents, guide: feedingGuide, birthDate: baby?.birthDate, weights: weights,
+      history: history, isNursing: false, now: now, calendar: calendar, checksTopUp: false)
+    if case .amount(let amount) = result { return amount }
+    return nil
+  }
+
+  /// The lines on the nursing sheet; none until the guide is set up, or for a bottle-fed baby with no
+  /// nursing feed logged.
+  public func nursingReference(now: Date, calendar: Calendar = .current) -> [String] {
+    guard let feedingGuide, feedingGuide.isSetUp else { return [] }
+    switch feedingGuide.pattern {
+    case .breastMilk, .alternating: break
+    case .formula, .mixedBottles:
+      guard history.feeds.contains(where: \.isNursing) else { return [] }
+    }
+
+    let flagged = flags(now: now, calendar: calendar).contains {
+      $0.kind == .fewFeeds || $0.kind == .fewWetDiapers
+    }
+    let today = RollingTotals.compute(history: history, since: calendar.startOfDay(for: now), now: now)
+    return FeedSizeText.nursing(
+      average: averageNursingFeed(now: now, calendar: calendar), feeds: today.feeds, wet: today.wet,
+      gainingWell: isGainingWell(feedingGuide, now: now, calendar: calendar),
+      hasFlags: flagged || hasSlowGain(feedingGuide, now: now, calendar: calendar), unit: unit)
+  }
+
+  private func isGainingWell(_ guide: FeedingGuide, now: Date, calendar: Calendar) -> Bool {
+    guard let birthDate = baby?.birthDate else { return false }
+    return FeedSizeGuide.weightGain(
+      birthDate: birthDate, dueDate: guide.dueDate, weights: weights, now: now, calendar: calendar) == .good
+  }
+
+  private func hasSlowGain(_ guide: FeedingGuide, now: Date, calendar: Calendar) -> Bool {
+    // The pediatrician's amount is given before gain is looked at, so leave it out to ask.
+    var guide = guide
+    guide.pediatricianMl = nil
+    let result = FeedSizeGuide.suggest(
+      contents: .breastMilk, guide: guide, birthDate: baby?.birthDate, weights: weights, history: history,
+      isNursing: false, now: now, calendar: calendar, checksTopUp: false)
+    return result == .none(.slowGain)
+  }
+
   /// Usual amount; with no bottles logged, the suggestion; otherwise 90 ml, on the unit's step.
   public func startingBottleMl(contents: BottleContents, now: Date, calendar: Calendar = .current) -> Double {
     if let defaultBottleMl { return defaultBottleMl }

@@ -170,6 +170,22 @@ struct FeedingGuideStoreTests {
     #expect(try starting() == 120)
   }
 
+  @Test("A running nursing session counts as a logged nursing feed")
+  func runningNursingShowsReference() throws {
+    let clock = TestClock(day76)
+    let (store, _) = try makeBabyStore(clock: clock)
+    try store.updateFeedingGuide {
+      $0.isSetUp = true
+      $0.pattern = .formula
+    }
+    func lines() throws -> [String] {
+      try store.snapshot(now: clock.now).nursingReference(now: clock.now, calendar: utc)
+    }
+    #expect(try lines().isEmpty)
+    _ = try store.startNursing(side: .left, at: clock.now, endSleep: false)
+    #expect(try !lines().isEmpty)
+  }
+
   @Test("A bottle's contents start from the setup, else the last bottle's")
   func startingContents() throws {
     let clock = TestClock(day76)

@@ -134,6 +134,9 @@ struct PlanDaySheet: View {
   let plan: SleepPlan
   let age: DevelopmentAge
   let history: History
+  /// The feed size guide's size for a bottle, when it has one.
+  let bottle: FeedSizeAmount?
+  let unit: VolumeUnit
   @Environment(\.dismiss) private var dismiss
 
   var body: some View {
@@ -149,6 +152,8 @@ struct PlanDaySheet: View {
                   .font(.footnote).foregroundStyle(.secondary)
                 if !stage.note.isEmpty {
                   Text(stage.note).font(.footnote).foregroundStyle(.secondary)
+                  Text(FeedSizeText.sleepPlanNote(bottle, name: name, unit: unit))
+                    .font(.footnote).foregroundStyle(.secondary)
                 }
               }
               .padding(.bottom, 4)
