@@ -21,18 +21,24 @@ private func nursing(_ hours: Double, minutes: Double? = 20) -> FeedRecord {
     kind: .nursing(leftSeconds: 600, rightSeconds: 600, endedOnSide: .left))
 }
 
-/// 5.9 kg and gaining well, with 7 feeds and 6 wet diapers today and more last night.
-private func makeSnapshot(_ pattern: FeedingPattern = .alternating, lastFeed: FeedRecord = bottle(3)) -> NestedSnapshot {
+/// 5.9 kg and gaining well on day 76, with the same number of feeds every day, all before now, and 6
+/// wet diapers today and one last night. `lastFeed` is the last of today's feeds.
+private func makeSnapshot(
+  _ pattern: FeedingPattern = .alternating, dailyFeeds: Int = 7, lastFeed: FeedRecord = bottle(3)
+) -> NestedSnapshot {
   var guide = FeedingGuide()
   guide.isSetUp = true
   guide.pattern = pattern
   guide.formulaType = .standard
 
   var history = History()
-  let feedHours: [Double] = [26, 23, 18, 15.5, 13, 10.5, 8, 5.5]
-  history.feeds = feedHours.map { bottle($0) }
+  let feedHours: [Double] = [3, 5.5, 8, 10.5, 13, 15.5, 18]
+  for day in [4.0, 3, 2, 1] {
+    for hours in feedHours.prefix(dailyFeeds).reversed() { history.feeds.append(bottle(day * 24 + hours)) }
+  }
+  for hours in feedHours.prefix(dailyFeeds).dropFirst().reversed() { history.feeds.append(bottle(hours)) }
   history.feeds.append(lastFeed)
-  let wetHours: [Double] = [26, 23, 18, 15, 12, 9, 6, 3]
+  let wetHours: [Double] = [23, 18, 15, 12, 9, 6, 3]
   history.diapers = wetHours.map { DiaperRecord(occurredAt: hoursAgo($0), kind: .wet) }
 
   var snapshot = NestedSnapshot.empty
@@ -85,21 +91,39 @@ struct NursingReferenceTests {
     #expect(lines(snapshot) == [cues, average, "Today: 7 feeds · 6 wet"])
   }
 
-  @Test("Few feeds or few wet diapers leave only the cues")
-  func flags() {
-    var fewFeeds = makeSnapshot()
-    fewFeeds.history.feeds.removeLast()
-    #expect(lines(fewFeeds) == [cues])
+  @Test("Few wet diapers leave only the cues")
+  func fewWet() {
+    var snapshot = makeSnapshot()
+    snapshot.history.diapers.removeLast(3)
+    #expect(lines(snapshot) == [cues])
+  }
 
-    var fewWet = makeSnapshot()
-    fewWet.history.diapers.removeLast(3)
-    #expect(lines(fewWet) == [cues])
+  @Test("Fewer feeds than usual for the age leave only the cues")
+  func fewFeeds() {
+    #expect(lines(makeSnapshot(dailyFeeds: 5)) == [cues])
+  }
+
+  @Test("A usual number of feeds for the age isn't few, though the app's own flag still shows")
+  func usualFeeds() {
+    let snapshot = makeSnapshot()
+    #expect(snapshot.flags(now: now, calendar: utc).contains { $0.kind == .fewFeeds })
+    #expect(lines(snapshot).count == 3)
+  }
+
+  @Test("At day 20, 7 feeds are few unless the parent set a lower limit")
+  func parentThreshold() {
+    var snapshot = makeSnapshot()
+    snapshot.baby?.birthDate = now.addingTimeInterval(-20 * 86_400)
+    snapshot.weights = []
+    #expect(lines(snapshot) == [cues])
+    snapshot.baby?.flagMinFeeds = 6
+    #expect(lines(snapshot).count == 3)
   }
 
   @Test("Other flags don't hide the lines")
   func otherFlags() {
     var snapshot = makeSnapshot()
-    snapshot.history.diapers[7].stoolColor = .red
+    snapshot.history.diapers[6].stoolColor = .red
     #expect(snapshot.flags(now: now, calendar: utc).contains { $0.kind == .stoolColor })
     #expect(lines(snapshot).count == 3)
   }

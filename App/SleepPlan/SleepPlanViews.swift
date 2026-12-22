@@ -152,8 +152,9 @@ struct PlanDaySheet: View {
                   .font(.footnote).foregroundStyle(.secondary)
                 if !stage.note.isEmpty {
                   Text(stage.note).font(.footnote).foregroundStyle(.secondary)
-                  Text(FeedSizeText.sleepPlanNote(bottle, name: name, unit: unit))
-                    .font(.footnote).foregroundStyle(.secondary)
+                }
+                if let sizes = FeedSizeText.sleepPlanNote(bottle, under: stage.note, name: name, unit: unit) {
+                  Text(sizes).font(.footnote).foregroundStyle(.secondary)
                 }
               }
               .padding(.bottom, 4)

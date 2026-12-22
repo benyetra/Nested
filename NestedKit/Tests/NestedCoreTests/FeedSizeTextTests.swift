@@ -204,16 +204,30 @@ struct FeedSizeTextTests {
     #expect(FeedSizeText.planned(pediatrician("Sam", weighDay), unit: .ml) == "90 ml, from your pediatrician")
   }
 
-  @Test("The sleep plan's note, with and without an amount")
-  func sleepPlanNote() {
+  private func planNote(_ a: FeedSizeAmount?, under note: String) -> String? {
+    FeedSizeText.sleepPlanNote(a, under: note, name: "Maddie", unit: .oz)
+  }
+
+  @Test(
+    "The sleep plan's label shows when the stage's note gives a size",
+    arguments: ["A bottle is 3–4 oz.", "Offer 120ml", "about 4 ounces", "1 Ounce", "5–7oz", "120 mL"])
+  func sleepPlanNoteWithSize(note: String) {
     let general = "Bottle sizes in this note are general."
-    #expect(FeedSizeText.sleepPlanNote(nil, name: "Maddie", unit: .oz) == general)
+    #expect(planNote(nil, under: note) == general)
+    #expect(planNote(weighed(), under: note) == "\(general) Suggested for Maddie: about 4.75 oz.")
     #expect(
-      FeedSizeText.sleepPlanNote(weighed(), name: "Maddie", unit: .oz)
-        == "\(general) Suggested for Maddie: about 4.75 oz.")
-    #expect(
-      FeedSizeText.sleepPlanNote(pediatrician("Sam", nil), name: "Maddie", unit: .oz)
+      planNote(pediatrician("Sam", nil), under: note)
         == "\(general) For Maddie: 3 oz, from your pediatrician.")
+  }
+
+  @Test(
+    "Without a size in the note there's no label, only the amount",
+    arguments: ["", "Feeds at 9, 12 and 3.", "Fine if she is dozing", "Pounces on the html toy"])
+  func sleepPlanNoteWithoutSize(note: String) {
+    #expect(planNote(nil, under: note) == nil)
+    #expect(planNote(weighed(), under: note) == "Suggested for Maddie: about 4.75 oz.")
+    #expect(
+      planNote(pediatrician("Sam", nil), under: note) == "For Maddie: 3 oz, from your pediatrician.")
   }
 
   @Test func wordingRules() {
@@ -227,7 +241,7 @@ struct FeedSizeTextTests {
       texts.append(FeedSizeText.spoken(a, unit: .oz))
       texts.append(FeedSizeText.suggestion(a, unit: .oz))
       texts.append(FeedSizeText.planned(a, unit: .oz))
-      texts.append(FeedSizeText.sleepPlanNote(a, name: "Maddie", unit: .oz))
+      if let note = planNote(a, under: "3–4 oz") { texts.append(note) }
       texts += nursing(average: a)
     }
     for text in texts {

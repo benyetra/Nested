@@ -359,7 +359,8 @@ struct WeaningTests {
     typealias G = WeaningGuidance
     let all =
       (G.motherActions + G.bottleTips + G.badTimesToStart + [
-        G.disclaimer, G.replacementUnder12, G.replacementUnder12WithSize, G.replacementFrom12, G.higherRiskNote, G.lastFeedNote, G.postWeanNote,
+        G.disclaimer, G.replacementUnder12, G.replacementUnder12WithSize, G.replacementFrom12,
+        G.higherRiskNote, G.lastFeedNote, G.postWeanNote,
         G.shortenHint(feed: "Midday 12:00 PM"), G.slipMessage, G.tooFastMessage, G.fasterThanGentleMessage,
         G.gentleMessage, G.onTrackMessage, G.tightMessage, G.atRiskMessage, G.softenedRiskMessage, G.crisisMessage,
         G.clinicianTodayMessage, G.talkToProviderMessage, G.slowDownMessage, G.pumpRisingReminder, G.holdMessage,

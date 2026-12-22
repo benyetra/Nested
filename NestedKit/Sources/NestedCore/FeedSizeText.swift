@@ -120,12 +120,27 @@ public enum FeedSizeText {
     return "About \(amount(a, unit: unit))"
   }
 
-  /// Under a sleep plan stage's note, whose bottle sizes aren't this baby's.
-  public static func sleepPlanNote(_ a: FeedSizeAmount?, name: String, unit: VolumeUnit) -> String {
-    let general = "Bottle sizes in this note are general."
-    guard let a else { return general }
-    if case .pediatrician = a.basis { return "\(general) For \(name): \(planned(a, unit: unit))." }
-    return "\(general) Suggested for \(name): about \(amount(a, unit: unit))."
+  /// Under a sleep plan stage's `note`: that any bottle sizes in it are general, then this baby's
+  /// amount. nil when there's neither.
+  public static func sleepPlanNote(
+    _ a: FeedSizeAmount?, under note: String, name: String, unit: VolumeUnit
+  ) -> String? {
+    var parts: [String] = []
+    if mentionsSize(note) { parts.append("Bottle sizes in this note are general.") }
+    if let a {
+      if case .pediatrician = a.basis {
+        parts.append("For \(name): \(planned(a, unit: unit)).")
+      } else {
+        parts.append("Suggested for \(name): about \(amount(a, unit: unit)).")
+      }
+    }
+    return parts.isEmpty ? nil : parts.joined(separator: " ")
+  }
+
+  /// Whether the text has oz, ounces or ml as a unit, not as part of another word.
+  static func mentionsSize(_ text: String) -> Bool {
+    text.range(
+      of: #"(?<!\p{L})(oz|ounces?|ml)(?!\p{L})"#, options: [.regularExpression, .caseInsensitive]) != nil
   }
 
   // MARK: - Formatting

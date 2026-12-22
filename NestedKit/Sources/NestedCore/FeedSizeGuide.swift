@@ -60,6 +60,9 @@ public enum FeedSizeGuide {
     ageTable.first { ageDays <= $0.throughDay } ?? ageTable[ageTable.count - 1]
   }
 
+  /// Feeds a day to expect at this age when the log can't say.
+  public static func defaultFeedsPerDay(ageDays: Int) -> Int { row(ageDays: ageDays).defaultFeeds }
+
   /// `checksTopUp: false` asks for a full bottle's size even during or just after nursing.
   public static func suggest(
     contents: BottleContents, guide: FeedingGuide, birthDate: Date?, weights: [WeightRecord],

@@ -161,14 +161,29 @@ public struct NestedSnapshot: Hashable, Sendable {
       guard history.feeds.contains(where: \.isNursing) else { return [] }
     }
 
-    let flagged = flags(now: now, calendar: calendar).contains {
-      $0.kind == .fewFeeds || $0.kind == .fewWetDiapers
-    }
     let today = RollingTotals.compute(history: history, since: calendar.startOfDay(for: now), now: now)
+    let hasFlags =
+      hasIntakeFlag(now: now, calendar: calendar)
+      || hasSlowGain(feedingGuide, now: now, calendar: calendar)
     return FeedSizeText.nursing(
       average: averageNursingFeed(now: now, calendar: calendar), feeds: today.feeds, wet: today.wet,
       gainingWell: isGainingWell(feedingGuide, now: now, calendar: calendar),
-      hasFlags: flagged || hasSlowGain(feedingGuide, now: now, calendar: calendar), unit: unit)
+      hasFlags: hasFlags, unit: unit)
+  }
+
+  /// Few feeds or few wet diapers. Feeds aren't few here if they're as many as usual for the age, even
+  /// when the parent's limit, which starts at a newborn's 8, is higher.
+  private func hasIntakeFlag(now: Date, calendar: Calendar) -> Bool {
+    guard let baby else { return false }
+    var thresholds = baby.flagThresholds
+    if let birthDate = baby.birthDate {
+      let ageDays = AgeMath.days(from: birthDate, to: now, calendar: calendar)
+      let usual = FeedSizeGuide.defaultFeedsPerDay(ageDays: ageDays)
+      thresholds.minFeedsPer24h = min(thresholds.minFeedsPer24h, usual)
+    }
+    return flags(baby: baby, thresholds: thresholds, now: now, calendar: calendar).contains {
+      $0.kind == .fewFeeds || $0.kind == .fewWetDiapers
+    }
   }
 
   private func isGainingWell(_ guide: FeedingGuide, now: Date, calendar: Calendar) -> Bool {
@@ -198,8 +213,12 @@ public struct NestedSnapshot: Hashable, Sendable {
 
   public func flags(now: Date, calendar: Calendar = .current) -> [HealthFlag] {
     guard let baby else { return [] }
-    return HealthFlagEvaluator.evaluate(
-      history: history, birthDate: baby.birthDate, now: now, thresholds: baby.flagThresholds,
+    return flags(baby: baby, thresholds: baby.flagThresholds, now: now, calendar: calendar)
+  }
+
+  private func flags(baby: Baby, thresholds: FlagThresholds, now: Date, calendar: Calendar) -> [HealthFlag] {
+    HealthFlagEvaluator.evaluate(
+      history: history, birthDate: baby.birthDate, now: now, thresholds: thresholds,
       night: baby.nightWindow, unit: unit, calendar: calendar)
   }
 
