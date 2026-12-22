@@ -123,6 +123,16 @@ struct GrowthTests {
     #expect(found.first?.title.contains("feeds") == true || found.first?.title.contains("bottles") == true)
   }
 
+  @Test("The bottle intake finding quotes the feed size guide's figures")
+  func intake() {
+    let feeds = stride(from: 0, to: 24 * 6, by: 3).map { bottle(t(day: 10, 0).addingTimeInterval(Double($0) * 3600)) }
+    let found = GrowthEngine.insights(
+      weights: [w(10, 4000), w(16, 4180)], history: History(feeds: feeds), birth: birth, now: now, unit: .ml)
+    let detail = found.first { $0.id == "weight.intake" }?.detail ?? ""
+    #expect(detail.contains("165 ml per kg"))
+    #expect(detail.contains("960 ml a day"))
+  }
+
   @Test("Facts list the recent weigh-ins")
   func facts() {
     let lines = GrowthEngine.facts(weights: [w(5, 3300), w(12, 3600)], history: History(), unit: .ml)

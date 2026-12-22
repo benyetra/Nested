@@ -83,6 +83,15 @@ public enum WeightReference {
     return (grams - mid) / spread
   }
 
+  /// The weight at `zScore` standard deviations from the median; the inverse of `zScore`.
+  public static func grams(zScore: Double, ageDays: Double) -> Double {
+    let mid = median(ageDays: ageDays)
+    let spread =
+      zScore >= 0
+      ? (value(plus2, ageDays: ageDays) - mid) / 2 : (mid - value(minus2, ageDays: ageDays)) / 2
+    return mid + zScore * spread
+  }
+
   /// 0–100, approximate.
   public static func percentile(grams: Double, ageDays: Double) -> Double {
     let z = zScore(grams: grams, ageDays: ageDays)
@@ -321,7 +330,7 @@ public enum GrowthEngine {
         Insight(
           id: "weight.intake", severity: .info, topic: .growth, title: "Bottle intake for her size",
           detail:
-            "Between the last two weigh-ins she took about \(Volume.format(ml: perKg, unit: unit)) of bottle milk per kg a day. Formula-fed babies typically take around 120–180 ml per kg.",
+            "Between the last two weigh-ins she took about \(Volume.format(ml: perKg, unit: unit)) of bottle milk per kg a day. As a guide, formula-fed babies take about \(Int(FeedSizeGuide.formulaMlPerKg)) ml per kg, up to about \(Volume.format(ml: FeedSizeGuide.formulaDailyLimitMl, unit: unit)) a day.",
           metric: Volume.format(ml: last.bottleMlPerDay, unit: unit) + " / day"))
     }
 
