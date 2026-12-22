@@ -121,6 +121,7 @@ struct BottleSheet: View {
   @State private var brand: String
   @State private var showsFeedSizeSettings = false
   @State private var why: FeedSizeWhy?
+  @State private var edits = BottleSheetEdits()
   @State private var note = ""
 
   init(snapshot: NestedSnapshot) {
@@ -144,7 +145,10 @@ struct BottleSheet: View {
           usualMl: snapshot.defaultBottleMl, unit: snapshot.unit,
           onUse: { suggested in withNestedAnimation { ml = suggested } },
           onWhy: { amount in why = FeedSizeWhy(amount: amount, contents: contents) },
-          onSettings: { showsFeedSizeSettings = true })
+          onSettings: {
+            edits.openedSettings = true
+            showsFeedSizeSettings = true
+          })
 
         Picker("Contents", selection: $contents) {
           ForEach(BottleContents.allCases, id: \.self) { Text($0.title).tag($0) }
@@ -174,12 +178,31 @@ struct BottleSheet: View {
     }
     .feedSizePages(
       showsSettings: $showsFeedSizeSettings, why: $why, contents: contents, unit: snapshot.unit)
+    .onChange(of: ml) { edits.changedBottle = true }
+    .onChange(of: contents) { edits.changedBottle = true }
+    .onChange(of: isGuideSetUp) { before, after in
+      if edits.adoptsSetup(wasSetUp: before, isSetUp: after) { startOver() }
+    }
     .safeAreaInset(edge: .bottom) {
       PrimaryButton(title: "Log \(Volume.format(ml: ml, unit: snapshot.unit))", systemImage: "checkmark", tint: EventKind.bottle.color) {
         save()
       }
       .padding()
       .disabled(ml <= 0)
+    }
+  }
+
+  private var isGuideSetUp: Bool { snapshot.feedingGuide?.isSetUp ?? false }
+
+  /// Takes the contents and amount a new sheet would open with, now that the guide is set up.
+  private func startOver() {
+    let start = snapshot.startingBottleContents
+    let amount = snapshot.startingBottleMl(contents: start, now: Date())
+    withNestedAnimation {
+      // Still equal unless the parent typed a different offered amount.
+      if offeredMl == ml { offeredMl = amount }
+      contents = start
+      ml = amount
     }
   }
 

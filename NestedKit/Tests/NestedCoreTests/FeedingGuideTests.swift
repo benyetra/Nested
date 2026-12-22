@@ -80,9 +80,44 @@ struct FeedingGuideSetupTests {
     var opened = FeedingGuide()
     opened.dueDate = due
     var edited = opened
-    edited.dueDate = nil
+    edited.answerBornEarly(due: nil)
     var stored = FeedingGuide()
     stored.saveSetup(edited, opened: opened)
+    #expect(stored.dueDateRecorded && stored.dueDate == nil)
+  }
+
+  @Test("Born early is unanswered until a date is known or a parent says no")
+  func bornEarlyAnswer() {
+    var guide = FeedingGuide()
+    #expect(guide.isBornEarly == nil)
+    guide.dueDate = due
+    #expect(guide.isBornEarly == true)
+    guide.answerBornEarly(due: nil)
+    #expect(guide.isBornEarly == false)
+    guide.answerBornEarly(due: due)
+    #expect(guide.isBornEarly == true)
+    #expect(guide.dueDateRecorded && guide.dueDate == due)
+  }
+
+  @Test("Saving never records an unanswered question as born on time")
+  func unansweredIsNotRecorded() {
+    var stored = FeedingGuide()
+    stored.saveSetup(FeedingGuide(), opened: FeedingGuide())
+    #expect(!stored.dueDateRecorded && stored.dueDate == nil)
+
+    // The other phone recorded a date while the page was open.
+    stored.answerBornEarly(due: due)
+    stored.saveSetup(FeedingGuide(), opened: FeedingGuide())
+    #expect(stored.dueDateRecorded && stored.dueDate == due)
+  }
+
+  @Test("An answer given on this page is saved, even over the other phone's")
+  func answerWins() {
+    var stored = FeedingGuide()
+    stored.answerBornEarly(due: due)
+    var edited = FeedingGuide()
+    edited.answerBornEarly(due: nil)
+    stored.saveSetup(edited, opened: FeedingGuide())
     #expect(stored.dueDateRecorded && stored.dueDate == nil)
   }
 
@@ -126,9 +161,25 @@ struct FeedingGuideSetupTests {
     #expect(stored == expected)
   }
 
-  @Test("A first setup can be saved as it stands; later only an edit can")
+  @Test("Save waits for an answer to whether the baby was born early")
+  func canSaveNeedsAnswer() {
+    var opened = FeedingGuide()
+    var edited = opened
+    edited.pattern = .formula
+    #expect(!edited.canSaveSetup(opened: opened))
+    edited.answerBornEarly(due: nil)
+    #expect(edited.canSaveSetup(opened: opened))
+    edited.answerBornEarly(due: due)
+    #expect(edited.canSaveSetup(opened: opened))
+    // A date this phone already had is an answer.
+    opened.dueDate = due
+    #expect(opened.canSaveSetup(opened: opened))
+  }
+
+  @Test("A first setup can be saved as it stands once answered; later only an edit can")
   func canSave() {
     var opened = FeedingGuide()
+    opened.answerBornEarly(due: nil)
     #expect(opened.canSaveSetup(opened: opened))
     opened.isSetUp = true
     #expect(!opened.canSaveSetup(opened: opened))
@@ -140,6 +191,7 @@ struct FeedingGuideSetupTests {
   @Test("A blank pediatrician's amount can't be saved")
   func blankAmount() {
     var guide = FeedingGuide()
+    guide.answerBornEarly(due: nil)
     #expect(!guide.isPediatricianAmountBlank)
     guide.pediatricianMl = 0
     #expect(guide.isPediatricianAmountBlank)
@@ -165,5 +217,17 @@ struct FeedingGuideSetupTests {
     #expect(guide.asksFormulaType())
     guide.formulaType = .other
     #expect(!guide.asksFormulaType())
+  }
+
+  @Test("The bottle sheet starts over only after a first setup from it, with nothing changed")
+  func bottleSheetAdoptsSetup() {
+    var edits = BottleSheetEdits()
+    #expect(!edits.adoptsSetup(wasSetUp: false, isSetUp: true))
+    edits.openedSettings = true
+    #expect(edits.adoptsSetup(wasSetUp: false, isSetUp: true))
+    #expect(!edits.adoptsSetup(wasSetUp: true, isSetUp: true))
+    #expect(!edits.adoptsSetup(wasSetUp: false, isSetUp: false))
+    edits.changedBottle = true
+    #expect(!edits.adoptsSetup(wasSetUp: false, isSetUp: true))
   }
 }

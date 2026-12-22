@@ -330,7 +330,7 @@ public enum GrowthEngine {
         Insight(
           id: "weight.intake", severity: .info, topic: .growth, title: "Bottle intake for her size",
           detail:
-            "Between the last two weigh-ins she took about \(Volume.format(ml: perKg, unit: unit)) of bottle milk per kg a day. As a guide, formula-fed babies take about \(Int(FeedSizeGuide.formulaMlPerKg)) ml per kg, up to about \(Volume.format(ml: FeedSizeGuide.formulaDailyLimitMl, unit: unit)) a day.",
+            "Between the last two weigh-ins she took about \(Volume.format(ml: perKg, unit: unit)) of bottle milk per kg a day. As a guide, formula-fed babies take about \(Volume.format(ml: FeedSizeGuide.formulaMlPerKg, unit: unit)) per kg, up to about \(Volume.format(ml: FeedSizeGuide.formulaDailyLimitMl, unit: unit)) a day.",
           metric: Volume.format(ml: last.bottleMlPerDay, unit: unit) + " / day"))
     }
 

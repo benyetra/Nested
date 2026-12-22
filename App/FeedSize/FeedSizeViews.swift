@@ -31,7 +31,8 @@ struct FeedSuggestionLine: View {
   }
 
   private func amountLine(_ amount: FeedSizeAmount, usualMl: Double?) -> some View {
-    VStack(alignment: .leading, spacing: 0) {
+    let now = Date()
+    return VStack(alignment: .leading, spacing: 0) {
       HStack(spacing: 12) {
         Button {
           onUse(Volume.roundedMl(amount.ml, unit: unit))
@@ -43,7 +44,7 @@ struct FeedSuggestionLine: View {
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
         }
         .buttonStyle(.pressable)
-        .accessibilityLabel(FeedSizeText.spoken(amount, unit: unit))
+        .accessibilityLabel(FeedSizeText.spoken(amount, unit: unit, now: now))
         .accessibilityHint("Fills in this amount")
 
         Button {
@@ -58,6 +59,14 @@ struct FeedSuggestionLine: View {
         .accessibilityLabel("Why this amount?")
       }
       .foregroundStyle(tint)
+
+      if let check = FeedSizeText.pediatricianCheck(amount, now: now) {
+        Text(check)
+          .font(.footnote)
+          .foregroundStyle(.secondary)
+          // Already in the amount's spoken label.
+          .accessibilityHidden(true)
+      }
 
       if let usualMl {
         Text(FeedSizeText.usual(ml: usualMl, unit: unit))
@@ -199,11 +208,15 @@ struct FeedSizeWhySheet: View {
       "https://www.healthychildren.org/English/ages-stages/baby/formula-feeding/Pages/amount-and-schedule-of-formula-feedings.aspx"
   )
 
+  private var reasons: [String] {
+    FeedSizeText.reasons(amount, contents: contents, unit: unit, now: Date())
+  }
+
   var body: some View {
     NavigationStack {
       Form {
         Section(FeedSizeText.suggestion(amount, unit: unit)) {
-          ForEach(FeedSizeText.reasons(amount, contents: contents, unit: unit), id: \.self) { Text($0) }
+          ForEach(reasons, id: \.self) { Text($0) }
         }
         Section("Follow the baby's cues") {
           ForEach(FeedSizeText.cues, id: \.self) { Text($0) }

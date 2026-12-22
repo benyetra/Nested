@@ -101,14 +101,17 @@ public struct NestedSnapshot: Hashable, Sendable {
     return baby.nightWindow.contains(generatedAt)
   }
 
-  /// Contents for "repeat last bottle".
-  public var defaultBottleContents: BottleContents { lastBottle?.contents ?? .formula }
+  /// What the setup says bottles hold; nil before setup or when it changes from bottle to bottle.
+  private var setupBottleContents: BottleContents? {
+    guard let feedingGuide, feedingGuide.isSetUp else { return nil }
+    return feedingGuide.pattern.defaultContents
+  }
+
+  /// Contents for one-tap logging, which repeats the last bottle. The first one ever goes by the setup.
+  public var defaultBottleContents: BottleContents { lastBottle?.contents ?? setupBottleContents ?? .formula }
 
   /// Contents the bottle sheet starts on: what the setup says bottles hold, else the last bottle's.
-  public var startingBottleContents: BottleContents {
-    guard let feedingGuide, feedingGuide.isSetUp else { return defaultBottleContents }
-    return feedingGuide.pattern.defaultContents ?? defaultBottleContents
-  }
+  public var startingBottleContents: BottleContents { setupBottleContents ?? defaultBottleContents }
 
   /// This baby's due date: the recorded one, which may be none, else this phone's copy if it could
   /// be theirs.
@@ -188,8 +191,8 @@ public struct NestedSnapshot: Hashable, Sendable {
 
   private func isGainingWell(_ guide: FeedingGuide, now: Date, calendar: Calendar) -> Bool {
     guard let birthDate = baby?.birthDate else { return false }
-    return FeedSizeGuide.weightGain(
-      birthDate: birthDate, dueDate: guide.dueDate, weights: weights, now: now, calendar: calendar) == .good
+    return FeedSizeGuide.isGainingWell(
+      birthDate: birthDate, dueDate: guide.dueDate, weights: weights, now: now, calendar: calendar)
   }
 
   private func hasSlowGain(_ guide: FeedingGuide, now: Date, calendar: Calendar) -> Bool {
@@ -202,13 +205,19 @@ public struct NestedSnapshot: Hashable, Sendable {
     return result == .none(.slowGain)
   }
 
-  /// Usual amount; with no bottles logged, the suggestion; otherwise 90 ml, on the unit's step.
+  /// Usual amount; with no bottles logged, the suggestion; otherwise 90 ml, or once the guide is set
+  /// up, the most for the age if that's less. On the unit's step.
   public func startingBottleMl(contents: BottleContents, now: Date, calendar: Calendar = .current) -> Double {
     if let defaultBottleMl { return defaultBottleMl }
     if case .amount(let amount) = feedSuggestion(contents: contents, now: now, calendar: calendar) {
       return Volume.roundedMl(amount.ml, unit: unit)
     }
-    return Volume.roundedMl(90, unit: unit)
+    var ml = 90.0
+    if let feedingGuide, feedingGuide.isSetUp, let birthDate = baby?.birthDate {
+      let ageDays = AgeMath.days(from: birthDate, to: now, calendar: calendar)
+      ml = min(ml, FeedSizeGuide.maxFeedMl(ageDays: ageDays))
+    }
+    return Volume.roundedMl(ml, unit: unit)
   }
 
   public func flags(now: Date, calendar: Calendar = .current) -> [HealthFlag] {

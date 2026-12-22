@@ -91,6 +91,19 @@ struct NursingReferenceTests {
     #expect(lines(snapshot) == [cues, average, "Today: 7 feeds · 6 wet"])
   }
 
+  @Test("Gaining well needs a weigh-in from the last 21 days")
+  func gainingWellExpires() {
+    func today(weighedDaysAgo days: Double) -> String? {
+      var snapshot = makeSnapshot()
+      snapshot.weights = [
+        WeightRecord(at: hoursAgo((days + 20) * 24), grams: 4400), WeightRecord(at: hoursAgo(days * 24), grams: 5000),
+      ]
+      return lines(snapshot).last
+    }
+    #expect(today(weighedDaysAgo: 21) == "Today: 7 feeds · 6 wet · gaining well")
+    #expect(today(weighedDaysAgo: 22) == "Today: 7 feeds · 6 wet")
+  }
+
   @Test("Few wet diapers leave only the cues")
   func fewWet() {
     var snapshot = makeSnapshot()

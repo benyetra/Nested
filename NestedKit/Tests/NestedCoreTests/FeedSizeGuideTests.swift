@@ -324,6 +324,22 @@ struct FeedSizeGuideTests {
     #expect(gain(age: 35, slow) == .attention)
   }
 
+  @Test("A normal early dip with no weigh-in since isn't slow gain", arguments: [13, 14, 40])
+  func earlyDipNotWeighedSince(age: Int) {
+    let dip = byDayOfLife(age: age, [(0, 3400), (4, 3230)])
+    #expect(amount(suggest(age: age, weights: dip)) != nil)
+  }
+
+  @Test("Under birth weight counts from a weigh-in on day 10 or later")
+  func underBirthWeightFromDay10() {
+    func result(weighedOn day: Int) -> FeedSizeResult {
+      suggest(age: 14, weights: byDayOfLife(age: 14, [(0, 3400), (day, 3300)]))
+    }
+    #expect(amount(result(weighedOn: 9)) != nil)
+    #expect(result(weighedOn: 10) == .none(.slowGain))
+    #expect(result(weighedOn: 12) == .none(.slowGain))
+  }
+
   @Test func weightGainLeavesOutTheFirstDays() {
     #expect(gain(age: 28, [(14, 3600), (21, 3810), (28, 4020)]) == .good)
     #expect(gain(age: 14, [(4, 3200), (14, 3250)]) == nil)

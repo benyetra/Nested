@@ -30,10 +30,27 @@ private let firstWeek = FeedSizeAmount(
   ml: oz(1.5), range: oz(1)...oz(2), basis: .firstWeek, ageDays: 3)
 
 private func reasons(
-  _ a: FeedSizeAmount, _ contents: BottleContents = .formula, unit: VolumeUnit = .ml
+  _ a: FeedSizeAmount, _ contents: BottleContents = .formula, unit: VolumeUnit = .ml,
+  now: Date = weighDay
 ) -> [String] {
-  FeedSizeText.reasons(a, contents: contents, unit: unit, calendar: utc)
+  FeedSizeText.reasons(a, contents: contents, unit: unit, now: now, calendar: utc)
 }
+
+private func suggestion(_ a: FeedSizeAmount, _ unit: VolumeUnit) -> String {
+  FeedSizeText.suggestion(a, unit: unit, calendar: utc)
+}
+
+private func spokenText(_ a: FeedSizeAmount, _ unit: VolumeUnit, now: Date = weighDay) -> String {
+  FeedSizeText.spoken(a, unit: unit, now: now, calendar: utc)
+}
+
+private func planned(_ a: FeedSizeAmount, _ unit: VolumeUnit) -> String {
+  FeedSizeText.planned(a, unit: unit, calendar: utc)
+}
+
+private func daysLater(_ days: Int) -> Date { weighDay.addingTimeInterval(Double(days) * 86_400) }
+
+private let checkAmount = "Set over 4 weeks ago. Check that it's still right."
 
 @Suite("FeedSizeText")
 struct FeedSizeTextTests {
@@ -46,21 +63,21 @@ struct FeedSizeTextTests {
 
   @Test func spoken() {
     #expect(
-      FeedSizeText.spoken(weighed(), unit: .oz)
+      spokenText(weighed(), .oz)
         == "Suggested 4 and three quarter ounces, range 4 to 5 and a quarter")
-    #expect(FeedSizeText.spoken(weighed(), unit: .ml) == "Suggested 135 ml, range 115 to 160")
+    #expect(spokenText(weighed(), .ml) == "Suggested 135 ml, range 115 to 160")
     let first = FeedSizeAmount(ml: oz(0.5), basis: .firstWeek, ageDays: 0)
-    #expect(FeedSizeText.spoken(first, unit: .oz) == "Suggested half an ounce")
+    #expect(spokenText(first, .oz) == "Suggested half an ounce")
   }
 
   @Test("The line under the bottle amount")
   func suggestionLine() {
-    #expect(FeedSizeText.suggestion(weighed(), unit: .oz) == "Suggested 4.75 oz · range 4–5.25")
-    #expect(FeedSizeText.suggestion(weighed(), unit: .ml) == "Suggested 135 ml · range 115–160")
+    #expect(suggestion(weighed(), .oz) == "Suggested 4.75 oz · range 4–5.25")
+    #expect(suggestion(weighed(), .ml) == "Suggested 135 ml · range 115–160")
     let first = FeedSizeAmount(ml: oz(0.5), basis: .firstWeek, ageDays: 0)
-    #expect(FeedSizeText.suggestion(first, unit: .oz) == "Suggested 0.5 oz")
+    #expect(suggestion(first, .oz) == "Suggested 0.5 oz")
     let pediatrician = pediatrician("Sam", weighDay)
-    #expect(FeedSizeText.suggestion(pediatrician, unit: .ml) == "From your pediatrician: 90 ml")
+    #expect(suggestion(pediatrician, .ml) == "From your pediatrician: 90 ml · set Sep 3")
     #expect(FeedSizeText.usual(ml: oz(4), unit: .oz) == "Usually takes 4 oz")
   }
 
@@ -91,9 +108,34 @@ struct FeedSizeTextTests {
   }
 
   @Test func spokenPediatrician() {
-    let a = FeedSizeAmount(ml: 90, basis: .pediatrician(setBy: "Sam", at: weighDay))
-    #expect(FeedSizeText.spoken(a, unit: .oz) == "From your pediatrician: 3 ounces")
-    #expect(FeedSizeText.spoken(a, unit: .ml) == "From your pediatrician: 90 ml")
+    let a = pediatrician("Sam", weighDay)
+    #expect(spokenText(a, .oz) == "From your pediatrician: 3 ounces, set Sep 3")
+    #expect(spokenText(a, .ml) == "From your pediatrician: 90 ml, set Sep 3")
+    #expect(spokenText(a, .ml, now: daysLater(29)) == "From your pediatrician: 90 ml, set Sep 3. \(checkAmount)")
+  }
+
+  @Test("A pediatrician's amount set more than 28 days ago asks for a check")
+  func pediatricianCheck() {
+    func check(_ a: FeedSizeAmount, _ days: Int) -> String? {
+      FeedSizeText.pediatricianCheck(a, now: daysLater(days), calendar: utc)
+    }
+    let a = pediatrician("Sam", weighDay)
+    #expect(check(a, 0) == nil)
+    #expect(check(a, 28) == nil)
+    #expect(check(a, 29) == checkAmount)
+    #expect(check(pediatrician("Sam", nil), 29) == nil)
+    #expect(check(weighed(), 60) == nil)
+    let source = "Your pediatrician's amount, added by Sam on Sep 3"
+    #expect(reasons(a, now: daysLater(28)) == [source])
+    #expect(reasons(a, now: daysLater(29)) == [source, checkAmount])
+  }
+
+  @Test("With no date stored, a pediatrician's amount shows without one")
+  func pediatricianWithoutDate() {
+    let a = pediatrician("Sam", nil)
+    #expect(suggestion(a, .ml) == "From your pediatrician: 90 ml")
+    #expect(spokenText(a, .ml, now: daysLater(60)) == "From your pediatrician: 90 ml")
+    #expect(planned(a, .ml) == "90 ml, from your pediatrician")
   }
 
   @Test(arguments: [
@@ -102,7 +144,7 @@ struct FeedSizeTextTests {
   ])
   func spokenOunces(value: Double, words: String) {
     let a = FeedSizeAmount(ml: oz(value), basis: .firstWeek)
-    #expect(FeedSizeText.spoken(a, unit: .oz) == "Suggested \(words)")
+    #expect(spokenText(a, .oz) == "Suggested \(words)")
   }
 
   @Test func reasonsListInputs() {
@@ -137,8 +179,10 @@ struct FeedSizeTextTests {
   func datesUseTimeZone() {
     var honolulu = utc
     honolulu.timeZone = TimeZone(identifier: "Pacific/Honolulu")!
-    let lines = FeedSizeText.reasons(weighed(), contents: .formula, unit: .ml, calendar: honolulu)
+    let lines = FeedSizeText.reasons(weighed(), contents: .formula, unit: .ml, now: weighDay, calendar: honolulu)
     #expect(lines.first == "About 5.90 kg today, from the weigh-in on Sep 2")
+    let line = FeedSizeText.suggestion(pediatrician("Sam", weighDay), unit: .ml, calendar: honolulu)
+    #expect(line == "From your pediatrician: 90 ml · set Sep 2")
   }
 
   @Test func noneText() {
@@ -199,13 +243,13 @@ struct FeedSizeTextTests {
 
   @Test("A planned bottle's size says when it's the pediatrician's")
   func plannedBottle() {
-    #expect(FeedSizeText.planned(weighed(), unit: .oz) == "About 4.75 oz")
-    #expect(FeedSizeText.planned(weighed(), unit: .ml) == "About 135 ml")
-    #expect(FeedSizeText.planned(pediatrician("Sam", weighDay), unit: .ml) == "90 ml, from your pediatrician")
+    #expect(planned(weighed(), .oz) == "About 4.75 oz")
+    #expect(planned(weighed(), .ml) == "About 135 ml")
+    #expect(planned(pediatrician("Sam", weighDay), .ml) == "90 ml, from your pediatrician · set Sep 3")
   }
 
   private func planNote(_ a: FeedSizeAmount?, under note: String) -> String? {
-    FeedSizeText.sleepPlanNote(a, under: note, name: "Maddie", unit: .oz)
+    FeedSizeText.sleepPlanNote(a, under: note, name: "Maddie", unit: .oz, calendar: utc)
   }
 
   @Test(
@@ -218,6 +262,9 @@ struct FeedSizeTextTests {
     #expect(
       planNote(pediatrician("Sam", nil), under: note)
         == "\(general) For Maddie: 3 oz, from your pediatrician.")
+    #expect(
+      planNote(pediatrician("Sam", weighDay), under: note)
+        == "\(general) For Maddie: 3 oz, from your pediatrician · set Sep 3.")
   }
 
   @Test(
@@ -236,11 +283,11 @@ struct FeedSizeTextTests {
     let amounts = [weighed(), typical(), firstWeek, pediatrician("Sam", weighDay), pediatrician("", nil)]
     for a in amounts {
       for contents in BottleContents.allCases {
-        texts += reasons(a, contents)
+        texts += reasons(a, contents, now: daysLater(29))
       }
-      texts.append(FeedSizeText.spoken(a, unit: .oz))
-      texts.append(FeedSizeText.suggestion(a, unit: .oz))
-      texts.append(FeedSizeText.planned(a, unit: .oz))
+      texts.append(spokenText(a, .oz, now: daysLater(29)))
+      texts.append(suggestion(a, .oz))
+      texts.append(planned(a, .oz))
       if let note = planNote(a, under: "3–4 oz") { texts.append(note) }
       texts += nursing(average: a)
     }

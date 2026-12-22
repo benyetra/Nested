@@ -133,6 +133,16 @@ struct GrowthTests {
     #expect(detail.contains("960 ml a day"))
   }
 
+  @Test("The bottle intake finding uses one unit", arguments: [VolumeUnit.ml, .oz])
+  func intakeUnit(unit: VolumeUnit) {
+    let feeds = stride(from: 0, to: 24 * 6, by: 3).map { bottle(t(day: 10, 0).addingTimeInterval(Double($0) * 3600)) }
+    let found = GrowthEngine.insights(
+      weights: [w(10, 4000), w(16, 4180)], history: History(feeds: feeds), birth: birth, now: now, unit: unit)
+    let detail = found.first { $0.id == "weight.intake" }?.detail ?? ""
+    #expect(detail.contains(unit == .ml ? "165 ml per kg" : "5.5 oz per kg"))
+    #expect(!detail.contains(unit == .ml ? " oz" : " ml"))
+  }
+
   @Test("Facts list the recent weigh-ins")
   func facts() {
     let lines = GrowthEngine.facts(weights: [w(5, 3300), w(12, 3600)], history: History(), unit: .ml)

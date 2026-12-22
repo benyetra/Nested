@@ -204,6 +204,42 @@ struct FeedingGuideStoreTests {
     #expect(try starting() == .mixed)
   }
 
+  @Test("One-tap logging repeats the last bottle's contents, else what the setup says bottles hold")
+  func oneTapContents() throws {
+    let clock = TestClock(day76)
+    let (store, _) = try makeBabyStore(clock: clock)
+    func oneTap() throws -> BottleContents { try store.snapshot(now: clock.now).defaultBottleContents }
+    try store.updateFeedingGuide { $0.pattern = .breastMilk }
+    #expect(try oneTap() == .formula)
+    try store.updateFeedingGuide { $0.isSetUp = true }
+    #expect(try oneTap() == .breastMilk)
+    try store.updateFeedingGuide { $0.pattern = .alternating }
+    #expect(try oneTap() == .formula)
+
+    try store.logBottle(amountMl: 120, contents: .mixed, at: day76.addingTimeInterval(-3 * 3600))
+    try store.updateFeedingGuide { $0.pattern = .breastMilk }
+    #expect(try oneTap() == .mixed)
+  }
+
+  @Test("With no number, a set-up guide keeps the first amount to the most for the age")
+  func startingAmountIsCapped() throws {
+    func starting(day: Int, unit: VolumeUnit = .ml, setUp: Bool = true) throws -> Double {
+      let clock = TestClock(t(day: day, 12))
+      let (store, made) = try makeBabyStore(clock: clock)
+      var baby = made
+      baby.unit = unit
+      try store.updateBaby(baby)
+      // No formula type, so no number.
+      try store.updateFeedingGuide { $0.isSetUp = setUp }
+      return try store.snapshot(now: clock.now).startingBottleMl(contents: .formula, now: clock.now, calendar: utc)
+    }
+    // Born on the 1st, so the 7th is day 6.
+    #expect(try starting(day: 7) == 60)
+    #expect(try starting(day: 7, unit: .oz) == Volume.ml(fromOunces: 2))
+    #expect(try starting(day: 8) == 90)
+    #expect(try starting(day: 7, setUp: false) == 90)
+  }
+
   @Test("The setup page starts from the feeding mode and this baby's due date, else what's saved")
   func setupDraft() throws {
     let clock = TestClock(t(12))

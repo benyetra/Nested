@@ -110,9 +110,23 @@ extension FeedingGuide {
   /// The setup page has an amount field open with nothing in it.
   public var isPediatricianAmountBlank: Bool { pediatricianMl.map { $0 <= 0 } ?? false }
 
-  /// Whether the setup page has something to save. A first setup can be saved as it stands.
+  /// Whether the baby was born before the due date: yes when a date is known, no only when a parent
+  /// said so, nil when nobody has answered.
+  public var isBornEarly: Bool? {
+    if dueDate != nil { return true }
+    return dueDateRecorded ? false : nil
+  }
+
+  /// A parent's answer: the due date, or nil for a baby who wasn't early.
+  public mutating func answerBornEarly(due: Date?) {
+    dueDate = due
+    dueDateRecorded = true
+  }
+
+  /// Whether the setup page has something to save. Once "born early" is answered, a first setup can
+  /// be saved as it stands.
   public func canSaveSetup(opened: FeedingGuide) -> Bool {
-    (!opened.isSetUp || self != opened) && !isPediatricianAmountBlank
+    (!opened.isSetUp || self != opened) && !isPediatricianAmountBlank && isBornEarly != nil
   }
 
   /// Whether the setup page asks for a formula type. `bottle` is the bottle the page was opened from.
@@ -131,9 +145,28 @@ extension FeedingGuide {
       breastMilkFortified = edited.breastMilkFortified
     }
     if edited.pediatricianMl != opened.pediatricianMl { pediatricianMl = edited.pediatricianMl }
-    if !dueDateRecorded || edited.dueDate != opened.dueDate { dueDate = edited.dueDate }
-    dueDateRecorded = true
+    // Never records an unanswered question: a "no" replaces the due date on both phones.
+    if let answer = edited.isBornEarly {
+      if !dueDateRecorded || answer != opened.isBornEarly || edited.dueDate != opened.dueDate {
+        dueDate = edited.dueDate
+      }
+      dueDateRecorded = true
+    }
     isSetUp = true
+  }
+}
+
+/// What a parent has done on an open bottle sheet, which decides whether a first setup may start its
+/// fields over.
+public struct BottleSheetEdits: Hashable, Sendable {
+  public var openedSettings = false
+  /// The contents or the amount was changed, even if it was changed back.
+  public var changedBottle = false
+
+  public init() {}
+
+  public func adoptsSetup(wasSetUp: Bool, isSetUp: Bool) -> Bool {
+    openedSettings && !changedBottle && !wasSetUp && isSetUp
   }
 }
 
