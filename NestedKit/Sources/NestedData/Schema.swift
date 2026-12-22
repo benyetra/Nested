@@ -303,6 +303,24 @@ public struct WeaningPlanRow: Identifiable, Hashable, Sendable, Codable {
   }
 }
 
+/// The feed size guide settings: one row per baby, the settings themselves as JSON so they can grow
+/// without a new migration. Unlike the other tables' random ids, `id` is the baby's own id, so two
+/// phones setting up offline converge on one row when they sync.
+@Table("feedingGuides")
+public struct FeedingGuideRow: Identifiable, Hashable, Sendable, Codable {
+  public let id: UUID
+  public var babyID: Baby.ID
+  public var guide = ""
+  public var updatedBy = ""
+  public var editedAt: Date
+
+  public var decoded: FeedingGuide? { try? JSONDecoder().decode(FeedingGuide.self, from: Data(guide.utf8)) }
+
+  public static func encode(_ guide: FeedingGuide) -> String {
+    (try? JSONEncoder().encode(guide)).flatMap { String(data: $0, encoding: .utf8) } ?? ""
+  }
+}
+
 /// One weigh-in. Weight is kept in grams and shown in the baby's unit.
 @Table("weighings")
 public struct Weighing: Identifiable, Hashable, Sendable, Codable {
@@ -811,6 +829,25 @@ public enum NestedSchema {
       try db.execute(
         sql: """
           CREATE INDEX IF NOT EXISTS "idx_weaningPlans_babyID" ON "weaningPlans"("babyID")
+          """)
+    }
+
+    migrator.registerMigration("v8: feeding guides") { db in
+      try #sql(
+        """
+        CREATE TABLE "feedingGuides" (
+          "id" TEXT PRIMARY KEY NOT NULL ON CONFLICT REPLACE DEFAULT (uuid()),
+          "babyID" TEXT NOT NULL REFERENCES "babies"("id") ON DELETE CASCADE,
+          "guide" TEXT NOT NULL ON CONFLICT REPLACE DEFAULT '',
+          "updatedBy" TEXT NOT NULL ON CONFLICT REPLACE DEFAULT '',
+          "editedAt" TEXT NOT NULL ON CONFLICT REPLACE DEFAULT (datetime('now'))
+        ) STRICT
+        """
+      )
+      .execute(db)
+      try db.execute(
+        sql: """
+          CREATE INDEX IF NOT EXISTS "idx_feedingGuides_babyID" ON "feedingGuides"("babyID")
           """)
     }
 
