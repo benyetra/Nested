@@ -53,6 +53,12 @@ struct FeedSizeTextTests {
     #expect(FeedSizeText.spoken(first, unit: .oz) == "Suggested half an ounce")
   }
 
+  @Test func spokenPediatrician() {
+    let a = FeedSizeAmount(ml: 90, basis: .pediatrician(setBy: "Sam", at: weighDay))
+    #expect(FeedSizeText.spoken(a, unit: .oz) == "From your pediatrician: 3 ounces")
+    #expect(FeedSizeText.spoken(a, unit: .ml) == "From your pediatrician: 90 ml")
+  }
+
   @Test(arguments: [
     (0.25, "a quarter ounce"), (0.75, "three quarters of an ounce"), (1.0, "1 ounce"),
     (1.5, "1 and a half ounces"), (2.0, "2 ounces"), (2.25, "2 and a quarter ounces"),

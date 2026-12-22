@@ -23,7 +23,10 @@ public enum FeedSizeText {
   /// The VoiceOver form of the amount and range.
   public static func spoken(_ a: FeedSizeAmount, unit: VolumeUnit) -> String {
     let value = Volume.displayValue(ml: a.ml, unit: unit)
-    var text = "Suggested \(unit == .ml ? Volume.spoken(ml: a.ml, unit: unit) : spokenOunces(value))"
+    let size = unit == .ml ? Volume.spoken(ml: a.ml, unit: unit) : spokenOunces(value)
+    // Not the app's estimate, so it mustn't sound like one.
+    if case .pediatrician = a.basis { return "From your pediatrician: \(size)" }
+    var text = "Suggested \(size)"
     if let range = a.range {
       let ends = [range.lowerBound, range.upperBound].map { ml in
         unit == .ml ? number(ml, unit) : spokenNumber(Volume.displayValue(ml: ml, unit: unit))

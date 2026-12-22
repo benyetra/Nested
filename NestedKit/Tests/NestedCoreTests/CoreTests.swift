@@ -153,6 +153,17 @@ struct HealthFlagTests {
     #expect(highFormulaFlags([1000, 1000, 1000], thresholds: disabled).isEmpty)
   }
 
+  @Test("Today's formula doesn't count towards the average")
+  func highFormulaToday() {
+    let first = bottle(t(day: 16, 12))
+    let earlier = [17, 18, 19].flatMap { day in (0..<8).map { bottle(t(day: day, $0 * 3), 90) } }
+    let today = (0..<8).map { bottle(t(day: 20, $0), 250) }
+    let flags = HealthFlagEvaluator.evaluate(
+      history: History(feeds: [first] + earlier + today), birthDate: birth, now: t(day: 20, 8),
+      thresholds: .default, calendar: utc)
+    #expect(!flags.map(\.kind).contains(.highFormula))
+  }
+
   @Test("The first day of logging doesn't count towards the formula average")
   func highFormulaFirstDay() {
     let feeds = [17, 18, 19].flatMap { day in
