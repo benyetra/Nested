@@ -5,7 +5,7 @@ name: TestFlight
 #   ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (App Store Connect API key, Admin or App Manager role)
 #
 # Runs on a self-hosted Mac. This repo is public, so nothing that builds a pull request may use that
-# runner: keep ci.yml on GitHub's machines, and keep the push check on the job below.
+# runner: keep ci.yml's pull requests on GitHub's machines, and keep the push check on the job below.
 
 on:
   workflow_run:
