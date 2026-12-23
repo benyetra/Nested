@@ -52,6 +52,26 @@ struct GrowthTests {
     #expect(item?.doctorQuestion != nil)
   }
 
+  /// The `weight.regain` severity `age` days after birth, for weigh-ins given by day of life.
+  func regain(age: Int, _ entries: [(Int, Double)]) -> InsightSeverity? {
+    let found = GrowthEngine.insights(
+      weights: entries.map { w($0.0 + 1, $0.1) }, history: History(), birth: birth,
+      now: t(day: age + 1, 12), unit: .ml, calendar: utc)
+    return ids(found)["weight.regain"]
+  }
+
+  @Test("A normal early dip with no weigh-in since isn't flagged as under birth weight", arguments: [10, 13, 14, 28])
+  func earlyDipNotWeighedSince(age: Int) {
+    #expect(regain(age: age, [(0, 3400), (4, 3230)]) == nil)
+  }
+
+  @Test("Under birth weight counts from a weigh-in on day 10 of life")
+  func underBirthWeightFromDay10() {
+    #expect(regain(age: 14, [(0, 3400), (9, 3300)]) == nil)
+    #expect(regain(age: 14, [(0, 3400), (10, 3300)]) == .attention)
+    #expect(regain(age: 12, [(0, 3400), (10, 3300)]) == .notice)
+  }
+
   @Test("Steady gain at a typical rate is good; slow gain is flagged")
   func gainRate() {
     // A month old, typical gain is about 30 g/day.
