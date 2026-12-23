@@ -3,6 +3,9 @@ name: TestFlight
 # Runs after CI passes on main, then archives, signs and uploads to TestFlight.
 # One-time setup (repo Settings > Secrets and variables > Actions):
 #   ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (App Store Connect API key, Admin or App Manager role)
+#
+# Runs on a self-hosted Mac. This repo is public, so nothing that builds a pull request may use that
+# runner: keep ci.yml on GitHub's machines, and keep the push check on the job below.
 
 on:
   workflow_run:
@@ -18,8 +21,12 @@ concurrency:
 jobs:
   upload:
     name: Archive and upload
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
-    runs-on: macos-26
+    # "branches: [main]" also matches a pull request from a fork's own main branch, so require a push.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    # Bennett's MacBook Air, as in YetiHub.
+    runs-on: [self-hosted, macOS]
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
@@ -28,8 +35,12 @@ jobs:
 
       - name: Select Xcode
         run: |
-          XCODE_PATH=$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -1)
-          sudo xcode-select -s "$XCODE_PATH/Contents/Developer"
+          XCODE_PATH=$(ls -d /Applications/Xcode*.app 2>/dev/null | grep -vi beta | sort -V | tail -1)
+          [ -n "$XCODE_PATH" ] || { echo "::error::No Xcode.app found under /Applications"; exit 1; }
+          echo "Using $XCODE_PATH"
+          # sudo would wait for a password on a self-hosted Mac, so pick Xcode for this job only.
+          export DEVELOPER_DIR="$XCODE_PATH/Contents/Developer"
+          echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
           xcodebuild -version
 
       - name: Install XcodeGen
@@ -38,14 +49,7 @@ jobs:
       - name: Generate project
         run: xcodegen generate
 
-      - name: Restore build cache
-        uses: actions/cache/restore@v4
-        with:
-          path: ~/Library/Developer/Xcode/DerivedData
-          key: dd-tf-${{ hashFiles('project.yml', 'NestedKit/Package.swift') }}-${{ github.run_id }}
-          restore-keys: |
-            dd-tf-${{ hashFiles('project.yml', 'NestedKit/Package.swift') }}-
-            dd-tf-
+      # No DerivedData cache: it stays on this Mac between runs, and a restore would write into it.
 
       - name: Resolve packages
         timeout-minutes: 10
@@ -137,10 +141,3 @@ jobs:
       - name: Remove API key
         if: always()
         run: rm -rf "$RUNNER_TEMP/keys"
-
-      - name: Save build cache
-        if: always()
-        uses: actions/cache/save@v4
-        with:
-          path: ~/Library/Developer/Xcode/DerivedData
-          key: dd-tf-${{ hashFiles('project.yml', 'NestedKit/Package.swift') }}-${{ github.run_id }}
