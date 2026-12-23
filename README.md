@@ -77,9 +77,9 @@ Use the Apple Developer account for team `87A6J7UY87`.
 
 ## CI and TestFlight
 
-- **CI** (`ci.yml`) runs on GitHub's machines for every pull request and push to `main`.
-- **TestFlight** (`testflight.yml`) archives and uploads after CI passes on `main`, on a self-hosted Mac (`[self-hosted, macOS]`, Bennett's MacBook Air). The Mac must be awake and online; an upload waits up to 24 hours for it. Register or check the runner under **Settings → Actions → Runners**. Don't commit registration tokens.
-- **This repo is public**, so a pull request must never run on that Mac. Keep `ci.yml` off the self-hosted runner, and keep **Settings → Actions → General → Approval for running fork pull request workflows** set to **Require approval for all external contributors**.
+- **CI** (`ci.yml`) runs for every pull request and push to `main`. Pull requests use only GitHub's machines. For pushes to `main` and manual runs, the app build and intent tests run on a self-hosted Mac (`[self-hosted, macOS]`, Bennett's MacBook Air), in a simulator called "Nested CI" that the job creates.
+- **TestFlight** (`testflight.yml`) archives and uploads after CI passes on `main`, on the same Mac. It must be awake and online; a job waits up to 24 hours for it. Register or check the runner under **Settings → Actions → Runners**. Don't commit registration tokens.
+- **This repo is public**, so a pull request must never run on that Mac. Keep pull requests in `ci.yml` on GitHub's machines, and keep **Settings → Actions → General → Approval for running fork pull request workflows** set to **Require approval for all external contributors**.
 
 ## Deviations and known limits
 

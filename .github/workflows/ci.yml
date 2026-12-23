@@ -55,16 +55,23 @@ jobs:
 
   ios:
     name: Build app, widgets, watch; run tests
-    runs-on: macos-26
+    # Pushes to main build on Bennett's MacBook Air. This repo is public, so pull requests (and
+    # anything else) must stay on GitHub's machines.
+    runs-on: >-
+      ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+      && fromJSON('["self-hosted", "macOS"]') || 'macos-26' }}
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
 
       - name: Select Xcode
         run: |
-          XCODE_PATH=$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -1)
+          XCODE_PATH=$(ls -d /Applications/Xcode*.app 2>/dev/null | grep -vi beta | sort -V | tail -1)
+          [ -n "$XCODE_PATH" ] || { echo "::error::No Xcode.app found under /Applications"; exit 1; }
           echo "Using $XCODE_PATH"
-          sudo xcode-select -s "$XCODE_PATH/Contents/Developer"
+          # sudo would wait for a password on a self-hosted Mac, so pick Xcode for this job only.
+          export DEVELOPER_DIR="$XCODE_PATH/Contents/Developer"
+          echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
           xcodebuild -version
           xcrun simctl list runtimes
 
@@ -72,10 +79,12 @@ jobs:
         working-directory: NestedKit
         run: swift test
 
-      - name: Install XcodeGen
-        run: brew install xcodegen
+      - name: Install XcodeGen and xcbeautify
+        run: brew install xcodegen xcbeautify
 
+      # Only on GitHub's machines: DerivedData stays on the MacBook Air between runs.
       - name: Restore build cache
+        if: runner.environment == 'github-hosted'
         uses: actions/cache/restore@v4
         with:
           path: ~/Library/Developer/Xcode/DerivedData
@@ -85,15 +94,14 @@ jobs:
             dd-ci-
 
       - name: Generate project
-        run: |
-          xcodegen generate
-          # Report every target's errors in one run instead of stopping at the first.
-          defaults write com.apple.dt.Xcode IDEBuildingContinueBuildingAfterErrors -bool YES
+        run: xcodegen generate
 
       - name: Build (iOS Simulator, includes widgets and watch app)
         run: |
           set -o pipefail
+          # Continue after errors, to report every target's in one run instead of stopping at the first.
           xcodebuild \
+            -IDEBuildingContinueBuildingAfterErrors=YES \
             -project Nested.xcodeproj \
             -scheme Nested \
             -destination 'generic/platform=iOS Simulator' \
@@ -106,15 +114,25 @@ jobs:
       - name: Intent tests
         run: |
           set -o pipefail
+          # A simulator of our own: on the MacBook Air the others belong to Bennett.
           SIM_ID=$(xcrun simctl list devices available --json | python3 -c "
           import sys, json
-          data = json.load(sys.stdin)
-          for runtime, devices in sorted(data['devices'].items(), reverse=True):
+          for runtime, devices in json.load(sys.stdin)['devices'].items():
               if 'iOS' in runtime:
                   for d in devices:
-                      if d['name'].startswith('iPhone'):
+                      if d['name'] == 'Nested CI':
                           print(d['udid']); sys.exit(0)
           ")
+          if [ -z "$SIM_ID" ]; then
+            read -r RUNTIME TYPE < <(xcrun simctl list runtimes --json | python3 -c "
+          import sys, json
+          runtimes = [r for r in json.load(sys.stdin)['runtimes'] if r['isAvailable'] and r['platform'] == 'iOS']
+          newest = max(runtimes, key=lambda r: [int(n) for n in r['version'].split('.')])
+          phones = [t for t in newest['supportedDeviceTypes'] if t['productFamily'] == 'iPhone']
+          print(newest['identifier'], phones[-1]['identifier'])
+          ")
+            SIM_ID=$(xcrun simctl create "Nested CI" "$TYPE" "$RUNTIME")
+          fi
           echo "Simulator: $SIM_ID"
           xcodebuild \
             -project Nested.xcodeproj \
@@ -126,7 +144,7 @@ jobs:
             test | tee test.log | xcbeautify --renderer github-actions || (grep -E "error:|failed|✘" test.log | head -100; exit 1)
 
       - name: Save build cache
-        if: always()
+        if: always() && runner.environment == 'github-hosted'
         uses: actions/cache/save@v4
         with:
           path: ~/Library/Developer/Xcode/DerivedData
