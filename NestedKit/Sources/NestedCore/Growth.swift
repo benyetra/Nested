@@ -206,11 +206,15 @@ public enum GrowthEngine {
     let series = sorted.suffix(8).map { $0.grams / 1000 }
     var out: [Insight] = []
 
-    // Back to birth weight by about two weeks.
+    // Back to birth weight by about two weeks. Being under it only counts from a late enough
+    // weigh-in, as in the feed size guide: an earlier one can be low just from normal early loss.
     let daysOld = AgeMath.days(from: birth, to: now, calendar: calendar)
     if let first = sorted.first, AgeMath.days(from: birth, to: first.at, calendar: calendar) <= 3 {
       let birthWeight = first.grams
       let regained = sorted.first { $0.at > first.at && $0.grams >= birthWeight }
+      let isUnder =
+        latest.grams < birthWeight
+        && AgeMath.days(from: birth, to: latest.at, calendar: calendar) >= FeedSizeGuide.birthWeightCheckStartsOnDay
       if let regained {
         let day = AgeMath.days(from: birth, to: regained.at, calendar: calendar)
         if day <= 16 {
@@ -221,7 +225,7 @@ public enum GrowthEngine {
               detail: "Most babies are back to birth weight by 10–14 days.",
               metric: WeightFormat.format(grams: regained.grams, unit: unit), series: series))
         }
-      } else if daysOld >= 14, latest.grams < birthWeight {
+      } else if daysOld >= 14, isUnder {
         let gap = WeightFormat.format(grams: birthWeight - latest.grams, unit: unit)
         out.append(
           Insight(
@@ -231,7 +235,7 @@ public enum GrowthEngine {
               "Her last weigh-in is \(gap) under her birth weight at \(daysOld) days old. Most babies are back by 10–14 days, so this is worth mentioning to your pediatrician.",
             metric: WeightFormat.format(grams: latest.grams, unit: unit), series: series,
             doctorQuestion: "Maddie was still under her birth weight at \(daysOld) days. Should we change anything about feeding or weigh her sooner?"))
-      } else if daysOld >= 10, latest.grams < birthWeight {
+      } else if daysOld >= 10, isUnder {
         out.append(
           Insight(
             id: "weight.regain", severity: .notice, topic: .growth,
