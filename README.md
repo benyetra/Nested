@@ -75,6 +75,12 @@ Use the Apple Developer account for team `87A6J7UY87`.
   - Stop, Feeding now and Snooze update the shared row, and the partner's phone follows.
 - **Predictions and flags.** `NestedCore/Predictions.swift` and `HealthFlags.swift` are covered by fixture tests: regular pattern, cluster feeding, growth spurt, missing data.
 
+## CI and TestFlight
+
+- **CI** (`ci.yml`) runs on GitHub's machines for every pull request and push to `main`.
+- **TestFlight** (`testflight.yml`) archives and uploads after CI passes on `main`, on a self-hosted Mac (`[self-hosted, macOS]`, Bennett's MacBook Air). The Mac must be awake and online; an upload waits up to 24 hours for it. Register or check the runner under **Settings → Actions → Runners**. Don't commit registration tokens.
+- **This repo is public**, so a pull request must never run on that Mac. Keep `ci.yml` off the self-hosted runner, and keep **Settings → Actions → General → Approval for running fork pull request workflows** set to **Require approval for all external contributors**.
+
 ## Deviations and known limits
 
 - **Weaning plan** has no App Intents, widgets or watch surface, no pump-taper schedule for exclusive pumpers, and no solids.

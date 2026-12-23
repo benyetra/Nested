@@ -4,17 +4,17 @@
 # Only DEVELOPMENT / IOS_DEVELOPMENT certificates whose name contains "Created via API" are
 # touched; distribution certificates and ones made by hand in Xcode are left alone.
 # Never fails the build: signing will report its own error if this didn't help.
+#
+# Compatible with macOS system Ruby 2.6+ (self-hosted MacBook Air). Avoid Ruby 3-only
+# syntax such as endless method definitions.
 require "base64"
 require "json"
 require "net/http"
 require "openssl"
 
-key_id = ENV.fetch("ASC_KEY_ID")
-issuer = ENV.fetch("ASC_ISSUER_ID")
-key_path = ENV.fetch("ASC_KEY_PATH")
-dry_run = ENV["DRY_RUN"] == "1"
-
-def b64(data) = Base64.urlsafe_encode64(data, padding: false)
+def b64(data)
+  Base64.urlsafe_encode64(data, padding: false)
+end
 
 def token(key_id, issuer, key_path)
   header = { alg: "ES256", kid: key_id, typ: "JWT" }
@@ -34,6 +34,11 @@ def request(verb, path, jwt)
 end
 
 begin
+  key_id = ENV.fetch("ASC_KEY_ID")
+  issuer = ENV.fetch("ASC_ISSUER_ID")
+  key_path = ENV.fetch("ASC_KEY_PATH")
+  dry_run = ENV["DRY_RUN"] == "1"
+
   jwt = token(key_id, issuer, key_path)
   res = request("Get", "/v1/certificates?limit=200&filter[certificateType]=DEVELOPMENT,IOS_DEVELOPMENT", jwt)
   abort_msg = "Could not list certificates (HTTP #{res.code}): #{res.body[0, 300]}"
